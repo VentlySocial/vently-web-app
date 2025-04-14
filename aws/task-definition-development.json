@@ -1,0 +1,53 @@
+{
+    "family": "vently-web-app-development",
+    "networkMode": "awsvpc",
+    "requiresCompatibilities": ["FARGATE"],
+    "cpu": "256",
+    "memory": "512",
+    "executionRoleArn": "arn:aws:iam::${AWS_ACCOUNT_ID}:role/ecsTaskExecutionRole",
+    "taskRoleArn": "arn:aws:iam::${AWS_ACCOUNT_ID}:role/vently-web-app-task-role",
+    "containerDefinitions": [
+    {
+    "name": "vently-web-app",
+    "image": "${ECR_REPOSITORY_URI}:development-${IMAGE_TAG}",
+    "essential": true,
+    "portMappings": [
+        {
+        "containerPort": 3000,
+        "protocol": "tcp"
+        }
+    ],
+    "environment": [
+        {
+        "name": "NODE_ENV",
+        "value": "development"
+        },
+        {
+        "name": "NEXT_PUBLIC_ENVIRONMENT",
+        "value": "development"
+        }
+    ],
+    "secrets": [
+        {
+        "name": "NEXT_PUBLIC_API_URL",
+        "valueFrom": "arn:aws:ssm:${AWS_REGION}:${AWS_ACCOUNT_ID}:parameter/vently/development/api-url"
+        }
+    ],
+    "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+        "awslogs-group": "/ecs/vently-web-app-development",
+        "awslogs-region": "${AWS_REGION}",
+        "awslogs-stream-prefix": "ecs"
+        }
+    },
+    "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:3000/api/health || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 60
+    }
+    }
+]
+}
