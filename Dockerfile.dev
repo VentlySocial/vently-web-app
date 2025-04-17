@@ -1,53 +1,35 @@
-# Stage 1: Dependencies
-FROM node:20-alpine AS deps
+# Development Dockerfile
+FROM node:20
+
+# Install aws cli and login to codeartifact
+RUN apt-get update && apt-get install -y zip && rm -rf /var/lib/apt/lists/*
+RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip" && unzip awscliv2.zip
+RUN ./aws/install && aws --version
+
+ARG AWS_CODEARTIFACT_ACCESS_KEY_ID
+ARG AWS_CODEARTIFACT_SECRET_ACCESS_KEY
+ARG AWS_DEFAULT_REGION
+
+ENV AWS_ACCESS_KEY_ID=$AWS_CODEARTIFACT_ACCESS_KEY_ID
+ENV AWS_SECRET_ACCESS_KEY=$AWS_CODEARTIFACT_SECRET_ACCESS_KEY
+ENV AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
+
+RUN aws codeartifact login --tool npm --repository vently --domain vently --domain-owner 413767358103 --region us-west-2
+
 WORKDIR /app
 
-# Install dependencies only when needed
-COPY package.json package-lock.json ./
+# Copy dependency files
+COPY package.json package-lock.json* ./
 RUN npm ci
 
-# Stage 2: Builder
-FROM node:20-alpine AS builder
-WORKDIR /app
-
-# Copy dependencies from deps stage
-COPY --from=deps /app/node_modules ./node_modules
+# Copy the rest of the application
 COPY . .
 
-# Set build-time environment variable
-ARG NODE_ENV=production
-ENV NODE_ENV=${NODE_ENV}
+# Set environment variables
+ENV NODE_ENV=development
+ENV PORT=80
 
-# Build application
-RUN npm run build
+# Start development server
+CMD ["npm", "start"] 
 
-# Stage 3: Runner
-FROM node:20-alpine AS runner
-WORKDIR /app
-
-# Set runtime environment variable
-ENV NODE_ENV=production
-
-# Create non-root user
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
-
-# Copy necessary files from builder
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-
-# Set correct permissions
-RUN chown -R nextjs:nodejs /app
-
-# Switch to non-root user
-USER nextjs
-
-# Expose port
-EXPOSE 3000
-
-# Set hostname
-ENV HOSTNAME "0.0.0.0"
-
-# Start the application
-CMD ["node", "server.js"] 
+EXPOSE 80

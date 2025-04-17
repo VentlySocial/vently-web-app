@@ -1,0 +1,84 @@
+{
+    "family": "nextjs-app-dev",
+    "executionRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/ecsTaskExecutionRole",
+    "taskRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/ecsTaskRole",
+    "networkMode": "awsvpc",
+    "containerDefinitions": [
+        {
+            "name": "nextjs-app-dev",
+            //TODO: Update this to the correct image ARN
+            "image": "<AWS_ACCOUNT_ID>.dkr.ecr.us-west-1.amazonaws.com/nextjs-app:dev-latest",
+            "essential": true,
+            "portMappings": [
+                {
+                    "containerPort": 3000,
+                    "hostPort": 3000,
+                    "protocol": "tcp"
+                }
+            ],
+            "environment": [
+                {
+                    "name": "NODE_ENV",
+                    "value": "development"
+                },
+                {
+                    "name": "PORT",
+                    "value": "3000"
+                },
+                {
+                    "name": "NEXT_PUBLIC_API_URL",
+                    "value": "https://dev-api.<YOUR_DOMAIN>.com"
+                }
+            ],
+            "secrets": [
+                {
+                    "name": "AWS_CODEARTIFACT_ACCESS_KEY_ID",
+                    "valueFrom": "arn:aws:ssm:us-west-1:<AWS_ACCOUNT_ID>:parameter/nextjs-app/dev/aws-codeartifact-access-key-id"
+                },
+                {
+                    "name": "AWS_CODEARTIFACT_SECRET_ACCESS_KEY",
+                    "valueFrom": "arn:aws:ssm:us-west-1:<AWS_ACCOUNT_ID>:parameter/nextjs-app/dev/aws-codeartifact-secret-access-key"
+                },
+                {
+                    "name": "AWS_DEFAULT_REGION",
+                    "valueFrom": "arn:aws:ssm:us-west-1:<AWS_ACCOUNT_ID>:parameter/nextjs-app/dev/aws-default-region"
+                }
+            ],
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/nextjs-app-dev",
+                    "awslogs-region": "us-west-1",
+                    "awslogs-stream-prefix": "ecs"
+                }
+            },
+            "healthCheck": {
+                "command": [
+                    "CMD-SHELL",
+                    "curl -f http://localhost:3000/api/health || exit 1"
+                ],
+                "interval": 30,
+                "timeout": 5,
+                "retries": 3,
+                "startPeriod": 60
+            },
+            "cpu": 256,
+            "memory": 512
+        }
+    ],
+    "requiresCompatibilities": [
+        "FARGATE"
+    ],
+    "cpu": "512",
+    "memory": "1024",
+    "tags": [
+        {
+            "key": "Environment",
+            "value": "Development"
+        },
+        {
+            "key": "Application",
+            "value": "NextJS-App"
+        }
+    ]
+} 
