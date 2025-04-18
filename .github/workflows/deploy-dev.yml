@@ -3,7 +3,7 @@ name: Deploy to Development ECR
 on:
     push:
         branches:
-        - main
+        - development
 
 env:
     #TODO: Update this information once the ECS cluster is created
