@@ -1,21 +1,20 @@
 {
-    "family": "nextjs-app-dev",
-    "executionRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/ecsTaskExecutionRole",
-    "taskRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/ecsTaskRole",
-    "networkMode": "awsvpc",
+    "family": "vently-web-app",
     "containerDefinitions": [
         {
-            "name": "nextjs-app-dev",
-            //TODO: Update this to the correct image ARN
-            "image": "<AWS_ACCOUNT_ID>.dkr.ecr.us-west-1.amazonaws.com/nextjs-app:dev-latest",
-            "essential": true,
+            "name": "vently-web-app-dev",
+            "image": "122610503344.dkr.ecr.us-west-1.amazonaws.com/vently-ecr-dev/latest",
+            "cpu": 0,
             "portMappings": [
                 {
-                    "containerPort": 3000,
-                    "hostPort": 3000,
-                    "protocol": "tcp"
+                    "name": "vently-web-app-80-tcp",
+                    "containerPort": 80,
+                    "hostPort": 80,
+                    "protocol": "tcp",
+                    "appProtocol": "http"
                 }
             ],
+            "essential": true,
             "environment": [
                 {
                     "name": "NODE_ENV",
@@ -23,62 +22,84 @@
                 },
                 {
                     "name": "PORT",
-                    "value": "3000"
+                    "value": "80"
                 },
                 {
                     "name": "NEXT_PUBLIC_API_URL",
-                    "value": "https://dev-api.<YOUR_DOMAIN>.com"
+                    "value": "https://dev.ventlylabs.com"
                 }
             ],
+            "mountPoints": [],
+            "volumesFrom": [],
             "secrets": [
-                {
-                    "name": "AWS_CODEARTIFACT_ACCESS_KEY_ID",
-                    "valueFrom": "arn:aws:ssm:us-west-1:<AWS_ACCOUNT_ID>:parameter/nextjs-app/dev/aws-codeartifact-access-key-id"
-                },
-                {
-                    "name": "AWS_CODEARTIFACT_SECRET_ACCESS_KEY",
-                    "valueFrom": "arn:aws:ssm:us-west-1:<AWS_ACCOUNT_ID>:parameter/nextjs-app/dev/aws-codeartifact-secret-access-key"
-                },
-                {
-                    "name": "AWS_DEFAULT_REGION",
-                    "valueFrom": "arn:aws:ssm:us-west-1:<AWS_ACCOUNT_ID>:parameter/nextjs-app/dev/aws-default-region"
-                }
+                
             ],
             "logConfiguration": {
                 "logDriver": "awslogs",
                 "options": {
-                    "awslogs-group": "/ecs/nextjs-app-dev",
+                    "awslogs-group": "/ecs/vently-web-app",
+                    "mode": "non-blocking",
+                    "awslogs-create-group": "true",
+                    "max-buffer-size": "25m",
                     "awslogs-region": "us-west-1",
                     "awslogs-stream-prefix": "ecs"
                 }
             },
-            "healthCheck": {
-                "command": [
-                    "CMD-SHELL",
-                    "curl -f http://localhost:3000/api/health || exit 1"
-                ],
-                "interval": 30,
-                "timeout": 5,
-                "retries": 3,
-                "startPeriod": 60
-            },
-            "cpu": 256,
-            "memory": 512
+            "systemControls": []
         }
+    ],
+    "taskRoleArn": "arn:aws:iam::122610503344:role/ecsTaskExecutionRole",
+    "executionRoleArn": "arn:aws:iam::122610503344:role/ecsTaskExecutionRole",
+    "networkMode": "awsvpc",
+    "volumes": [],
+    "requiresAttributes": [
+        {
+            "name": "com.amazonaws.ecs.capability.logging-driver.awslogs"
+        },
+        {
+            "name": "ecs.capability.execution-role-awslogs"
+        },
+        {
+            "name": "com.amazonaws.ecs.capability.ecr-auth"
+        },
+        {
+            "name": "com.amazonaws.ecs.capability.docker-remote-api.1.19"
+        },
+        {
+            "name": "ecs.capability.secrets.asm.environment-variables"
+        },
+        {
+            "name": "com.amazonaws.ecs.capability.docker-remote-api.1.28"
+        },
+        {
+            "name": "com.amazonaws.ecs.capability.task-iam-role"
+        },
+        {
+            "name": "ecs.capability.execution-role-ecr-pull"
+        },
+        {
+            "name": "com.amazonaws.ecs.capability.docker-remote-api.1.18"
+        },
+        {
+            "name": "ecs.capability.task-eni"
+        },
+        {
+            "name": "com.amazonaws.ecs.capability.docker-remote-api.1.29"
+        }
+    ],
+    "placementConstraints": [],
+    "compatibilities": [
+        "EC2",
+        "FARGATE"
     ],
     "requiresCompatibilities": [
         "FARGATE"
     ],
-    "cpu": "512",
-    "memory": "1024",
-    "tags": [
-        {
-            "key": "Environment",
-            "value": "Development"
-        },
-        {
-            "key": "Application",
-            "value": "NextJS-App"
-        }
-    ]
-} 
+    "cpu": "1024",
+    "memory": "3072",
+    "runtimePlatform": {
+        "cpuArchitecture": "X86_64",
+        "operatingSystemFamily": "LINUX"
+    },
+    "tags": []
+}

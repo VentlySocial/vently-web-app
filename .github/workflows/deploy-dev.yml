@@ -3,14 +3,14 @@ name: Deploy to Development ECR
 on:
     push:
         branches:
-        - development
+        - main
 
 env:
     #TODO: Update this information once the ECS cluster is created
     AWS_REGION: us-west-1
-    ECR_REPOSITORY: nextjs-app
-    ECS_CLUSTER: nextjs-app-cluster
-    ECS_SERVICE: nextjs-app-dev
+    ECR_REPOSITORY: vently/vently-web-app
+    ECS_CLUSTER: vently-web-app
+    ECS_SERVICE: vently-web-app-dev
     ECS_TASK_DEFINITION: aws/task-definition-dev.json
 
 jobs:
@@ -39,7 +39,7 @@ jobs:
                 IMAGE_TAG: dev-${{ github.sha }}
                 AWS_CODEARTIFACT_ACCESS_KEY_ID: ${{ secrets.AWS_CODEARTIFACT_ACCESS_KEY_ID }}
                 AWS_CODEARTIFACT_SECRET_ACCESS_KEY: ${{ secrets.AWS_CODEARTIFACT_SECRET_ACCESS_KEY }}
-                AWS_DEFAULT_REGION: us-west-2
+                AWS_DEFAULT_REGION: us-west-1
             run: |
                 # Build Docker image
                 docker build \
@@ -59,8 +59,8 @@ jobs:
             uses: aws-actions/amazon-ecs-render-task-definition@v1
             with:
                 task-definition: ${{ env.ECS_TASK_DEFINITION }}
-                container-name: nextjs-app
-                image: ${{ steps.build-and-push.outputs.image }}
+                container-name: vently-web-app-dev
+                image: ${{ steps.login-ecr.outputs.image }}
 
         -   name: Deploy Amazon ECS task definition
             uses: aws-actions/amazon-ecs-deploy-task-definition@v1
