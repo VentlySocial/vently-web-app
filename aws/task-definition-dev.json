@@ -37,7 +37,7 @@
             "logConfiguration": {
                 "logDriver": "awslogs",
                 "options": {
-                    "awslogs-group": "/ecs/vently-web-app",
+                    "awslogs-group": "/ecs/vently-web-app-dev",
                     "mode": "non-blocking",
                     "awslogs-create-group": "true",
                     "max-buffer-size": "25m",

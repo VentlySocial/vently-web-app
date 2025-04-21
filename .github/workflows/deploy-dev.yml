@@ -8,9 +8,9 @@ on:
 env:
     #TODO: Update this information once the ECS cluster is created
     AWS_REGION: us-west-1
-    ECR_REPOSITORY: vently/vently-web-app
-    ECS_CLUSTER: vently-web-app
-    ECS_SERVICE: vently-web-app-dev
+    ECR_REPOSITORY: vently-ecr-dev/vently-web-app
+    ECS_CLUSTER: vently-ecs-dev
+    ECS_SERVICE: vently-web-app
     ECS_TASK_DEFINITION: aws/task-definition-dev.json
 
 jobs:
