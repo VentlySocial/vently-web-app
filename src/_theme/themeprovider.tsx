@@ -22,6 +22,20 @@ declare module "@mui/material/styles" {
         focusVisible?: string;
         outlinedBorder?: string;
     }
+
+    interface TypeBackground {
+        paperElevation0?: string;
+        paperElevation1?: string;
+        paperElevation2?: string;
+        paperElevation3?: string;
+        paperElevation4?: string;
+        paperElevation5?: string;
+        paperElevation6?: string;
+        paperElevation7?: string;
+        paperElevation8?: string;
+        paperElevation9?: string;
+    }
+    
 }
 
     const appTheme = createTheme({
@@ -38,7 +52,6 @@ declare module "@mui/material/styles" {
             focusVisible: "#894ac94c",
             outlinedBorder: "#894ac980",
         },
-        //TODO: 
         secondary: {
             main: "#2196f3",
             light: "#90caf9",
@@ -76,7 +89,16 @@ declare module "@mui/material/styles" {
         },
         background: {
             default: "#000000",
-            paper: "#121212",
+            paperElevation0: "#000014",
+            paperElevation1: "#111928",
+            paperElevation2: "#1F2A3D",
+            paperElevation3: "#2F3B52",
+            paperElevation4: "#3C4962",
+            paperElevation5: "#515C73",
+            paperElevation6: "#636D81",
+            paperElevation7: "#7F8696",
+            paperElevation8: "#9AA1AD",
+            paperElevation9: "#bB6B8C2",
         },
         action: {
             active: "#ffffff8f",
