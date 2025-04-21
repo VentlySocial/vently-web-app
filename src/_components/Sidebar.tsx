@@ -54,10 +54,10 @@ const SideBar = () => {
     const menuItems = [
         { text: "Dashboard", icon: <HomeIcon />, expandable: false },
         {
-        text: "Members",
-        icon: <PersonIcon />,
-        expandable: true,
-        section: "members",
+            text: "Members",
+            icon: <PersonIcon />,
+            expandable: true,
+            section: "members",
         },
         {
         text: "Events",
@@ -110,6 +110,7 @@ const SideBar = () => {
                     primary: {
                         variant: "body2",
                         color: "text.primary",
+                        fontWeight: "bold",
                     }
                     }}
                 />
@@ -153,6 +154,7 @@ const SideBar = () => {
                         primary: {
                         variant: "body1",
                         color: "text.primary",
+                        fontWeight: "bold",
                         },
                     }}
                     />
@@ -189,6 +191,7 @@ const SideBar = () => {
                         primary: {
                             variant: "body1",
                             color: "text.primary",
+                            fontWeight: "bold",
                         },
                         }}
                     />
