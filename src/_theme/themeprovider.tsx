@@ -1,3 +1,5 @@
+"use client";
+
 import {
     CssBaseline,
     ThemeProvider as MuiThemeProvider,
@@ -302,9 +304,9 @@ declare module "@mui/material/styles" {
     
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     return (
-    <MuiThemeProvider theme={appTheme}>
-        <CssBaseline />
-        {children}
-    </MuiThemeProvider>
+        <MuiThemeProvider theme={appTheme}>
+            <CssBaseline />
+            {children}
+        </MuiThemeProvider>
     );
 };
