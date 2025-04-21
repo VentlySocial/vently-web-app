@@ -1,5 +1,5 @@
 {
-    "family": "vently-web-app",
+    "family": "vently-web-app-dev",
     "containerDefinitions": [
         {
             "name": "vently-web-app-dev",
