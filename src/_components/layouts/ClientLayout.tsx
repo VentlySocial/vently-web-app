@@ -3,8 +3,8 @@
     Had to move to be a client component to avoid hydration errors
 */
 
-import NavBar from "./Navbar";
-import SideBar from "./Sidebar";
+import NavBar from "../organisms/Navbar";
+import SideBar from "../organisms/Sidebar";
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
     return (
