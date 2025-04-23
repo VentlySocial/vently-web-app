@@ -20,6 +20,8 @@ import {
 import React, { useState } from "react";
 
 const SideBar = () => {
+
+    //TODO: change to take in JSON describing structure and make it adaptable, add in json to core/entities/models?
     const [expanded, setExpanded] = useState({
         members: false,
         events: false,
@@ -184,20 +186,19 @@ const SideBar = () => {
                 </ListItem>
                 ))}
             </List>
-
-            <Box
-                sx={{
-                height: 69,
-                padding: 2,
-                display: "flex",
-                flexDirection: "column",
-                }}
-            >
-                <Divider sx={{ width: "100%", mb: 1 }} />
-                <Typography variant="caption" color="text.secondary">
-                © 2025 Vently. All rights reserved.
-                </Typography>
-            </Box>
+                <Box
+                    sx={{
+                    height: 69,
+                    padding: 2,
+                    display: "flex",
+                    flexDirection: "column",
+                    }}
+                >
+                    <Divider sx={{ width: "100%", mb: 1 }} />
+                    <Typography variant="caption" color="text.secondary">
+                    © 2025 Vently. All rights reserved.
+                    </Typography>
+                </Box>
             </Box>
         </Paper>
         </Box>
