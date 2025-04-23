@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Roboto } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "../_theme/themeprovider";
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
@@ -7,9 +7,11 @@ import { Suspense } from 'react';
 import ClientLayout from "../_components/ClientLayout";
 
 
-const inter = Inter({
-  variable: "--font-inter",
+const roboto = Roboto({
+  weight: ['300', '400', '500', '700', '900'],
+  style: ['normal', 'italic'],
   subsets: ["latin"],
+  variable: "--font-roboto",
 });
 
 export const metadata: Metadata = {
@@ -28,7 +30,7 @@ export default function RootLayout({
       <head>
         <meta name="viewport" content="initial-scale=1, width=device-width" />
       </head>
-      <body className={`${inter.variable} antialiased`}>
+      <body className={`${roboto.variable} antialiased`}>
         <AppRouterCacheProvider>
           <ThemeProvider>
             <Suspense fallback={<div>Loading application...</div>}>

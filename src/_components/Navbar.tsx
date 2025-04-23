@@ -25,25 +25,26 @@ const NavBar = () => {
         >
         <Toolbar disableGutters sx={{ minHeight: 64 }}>
             <Stack
-            direction="row"
-            alignItems="center"
-            spacing={2}
-            sx={{ flexGrow: 1 }}
+                direction="row"
+                alignItems="center"
+                spacing={2}
+                sx={{ flexGrow: 1 }}
             >
-            <IconButton
-                color="inherit"
-                edge="start"
-                sx={{
-                borderRadius: "100px",
-                p: 2,
-                }}
-            >
-                <MenuIcon sx={{ width: 24, height: 24 }} />
-            </IconButton>
+            {/* TODO: change to be communicty icon */}
+                <IconButton
+                    color="inherit"
+                    edge="start"
+                    sx={{
+                    borderRadius: "100px",
+                    p: 2,
+                    }}
+                >
+                    <MenuIcon sx={{ width: 24, height: 24 }} />
+                </IconButton>
 
-            <Typography variant="h6" component="div" color="common.white">
-                Plunge Party
-            </Typography>
+                <Typography variant="h6" component="div" color="primary.white">
+                    Plunge Party
+                </Typography>
             </Stack>
 
             {/* TODO: add functionality routing to settings or creating a dropdown menu */}
@@ -56,8 +57,8 @@ const NavBar = () => {
             <IconButton
                 color="inherit"
                 sx={{
-                p: 3,
-                borderRadius: "100px",
+                    p: 1,
+                    borderRadius: "100px",
                 }}
             >
                 <NotificationsIcon sx={{ width: 35, height: 35 }} />
