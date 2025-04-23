@@ -4,7 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "../_theme/themeprovider";
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 import { Suspense } from 'react';
-import ClientLayout from "../_components/ClientLayout";
+import ClientLayout from "../_components/layouts/ClientLayout";
 
 
 const roboto = Roboto({
