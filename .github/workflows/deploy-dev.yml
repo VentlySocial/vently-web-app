@@ -3,7 +3,7 @@ name: Deploy to Development ECR
 on:
     push:
         branches:
-        - development
+        - main
 
 env:
     #TODO: Update this information once the ECS cluster is created
@@ -12,6 +12,7 @@ env:
     ECS_CLUSTER: vently-ecs-dev
     ECS_SERVICE: vently-web-app
     ECS_TASK_DEFINITION: aws/task-definition-dev.json
+    WEB_APP_URL: https://dev.ventlylabs.com
 
 jobs:
     build-and-push:
@@ -37,16 +38,12 @@ jobs:
             env:
                 ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
                 IMAGE_TAG: dev-${{ github.sha }}
-                AWS_CODEARTIFACT_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-                AWS_CODEARTIFACT_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
                 AWS_DEFAULT_REGION: us-west-1
             run: |
                 # Build Docker image
                 docker build \
-                    --build-arg AWS_CODEARTIFACT_ACCESS_KEY_ID=$AWS_CODEARTIFACT_ACCESS_KEY_ID \
-                    --build-arg AWS_CODEARTIFACT_SECRET_ACCESS_KEY=$AWS_CODEARTIFACT_SECRET_ACCESS_KEY \
                     --build-arg AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION \
-                    --build-arg NEXT_PUBLIC_API_URL=https://dev-api.yourdomain.com \
+                    --build-arg NEXT_PUBLIC_API_URL=$WEB_APP_URL \
                     -f Dockerfile.dev \
                     -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
                     -t $ECR_REGISTRY/$ECR_REPOSITORY:dev-latest .
@@ -60,7 +57,7 @@ jobs:
             with:
                 task-definition: ${{ env.ECS_TASK_DEFINITION }}
                 container-name: vently-web-app-dev
-                image: ${{ steps.login-ecr.outputs.image }}
+                image: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:dev-latest
 
         -   name: Deploy Amazon ECS task definition
             uses: aws-actions/amazon-ecs-deploy-task-definition@v1
