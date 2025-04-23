@@ -37,7 +37,6 @@ declare module "@mui/material/styles" {
         paperElevation8?: string;
         paperElevation9?: string;
     }
-    
 }
 
     const appTheme = createTheme({
@@ -117,93 +116,93 @@ declare module "@mui/material/styles" {
         },
         },
         typography: {
-        fontFamily: ["Roboto", "Helvetica", "Arial", "sans-serif"].join(","),
+        fontFamily: ['var(--font-roboto)', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'].join(","),
         h1: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "96px",
             fontWeight: 300,
             letterSpacing: "-1.5px",
             lineHeight: 1.167,
         },
         h2: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "60px",
             fontWeight: 300,
             letterSpacing: "-0.5px",
             lineHeight: 1.2,
         },
         h3: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "48px",
             fontWeight: 400,
             letterSpacing: "0px",
             lineHeight: 1.167,
         },
         h4: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "34px",
             fontWeight: 400,
             letterSpacing: "0.25px",
             lineHeight: 1.235,
         },
         h5: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "24px",
             fontWeight: 400,
             letterSpacing: "0px",
             lineHeight: 1.334,
         },
         h6: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "20px",
             fontWeight: 500,
             letterSpacing: "0.15px",
             lineHeight: 1.6,
         },
         subtitle1: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "16px",
             fontWeight: 400,
             letterSpacing: "0.15px",
             lineHeight: 1.75,
         },
         subtitle2: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "14px",
             fontWeight: 500,
             letterSpacing: "0.1px",
             lineHeight: 1.57,
         },
         body1: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "16px",
             fontWeight: 400,
             letterSpacing: "0.15px",
             lineHeight: 1.5,
         },
         body2: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "14px",
             fontWeight: 400,
             letterSpacing: "0.17px",
             lineHeight: 1.43,
         },
         caption: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "12px",
             fontWeight: 400,
             letterSpacing: "0.4px",
             lineHeight: 1.66,
         },
         overline: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "12px",
             fontWeight: 400,
             letterSpacing: "1px",
             lineHeight: 2.66,
         },
         button: {
-            fontFamily: "Roboto, Helvetica",
+            fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "14px",
             fontWeight: 500,
             letterSpacing: "0.4px",
