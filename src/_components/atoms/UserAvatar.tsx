@@ -1,6 +1,7 @@
 import { Avatar, Typography } from "@mui/material"
 
 const UserAvatar = () => {
+    //TODO: make it clickable and route to user profile
     return (
         <Avatar
         sx={{

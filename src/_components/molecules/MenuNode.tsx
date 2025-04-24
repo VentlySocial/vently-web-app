@@ -3,8 +3,10 @@
 import { Collapse, List, ListItem, ListItemButton, ListItemIcon, ListItemText, SxProps, TypographyVariant } from "@mui/material"
 import { Typography } from "@mui/material"
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore"
-import React, { useEffect, useState } from "react"
 
+import React, { useState } from "react"
+
+//TODO: add support for routing
 export interface MenuItem {
     text: string
     icon?: React.ReactNode
@@ -49,13 +51,8 @@ const MenuNode = ({item, selected, setSelected, sxProps}: MenuNodeProps) => {
                         >
                             {item.icon && <ListItemIcon sx={{ minWidth: 56 }}>{item.icon}</ListItemIcon>}
                             <ListItemText
-                                primary={item.text}
-                                slotProps={{
-                                    primary: {
-                                        variant: "body2",
-                                        color: "text.primary",
-                                    }
-                                }}
+                                disableTypography
+                                primary={<Typography variant={'body2'} color="primary.white">{item.text}</Typography> }
                             />
                 </ListItemButton>
             </ListItem>
@@ -76,18 +73,18 @@ const MenuNode = ({item, selected, setSelected, sxProps}: MenuNodeProps) => {
                     <ListItemIcon sx={{ minWidth: 56 }}>{item.icon}</ListItemIcon>
                     <ListItemText
                         disableTypography
-                        primary={<Typography variant={'h6'} component="div" color="primary.white">{item.text}</Typography> }
+                        primary={<Typography variant={'body1'} sx={{fontWeight: 500}} color="primary.white">{item.text}</Typography> }
                     />
                     <ExpandMoreIcon
                         sx={{
-                        transform: isExpanded   
-                            ? "rotate(180deg)"
-                            : "rotate(0deg)",
-                        transition: "transform 0.3s",
+                            transform: isExpanded   
+                                ? "rotate(180deg)"
+                                : "rotate(0deg)",
+                            transition: "transform 0.3s",
                         }}
                         onClick={(e) => {
-                        setIsExpanded(!isExpanded);
-                        e.stopPropagation();
+                            setIsExpanded(!isExpanded);
+                            e.stopPropagation();
                         }}
                     />
                 </ListItemButton>

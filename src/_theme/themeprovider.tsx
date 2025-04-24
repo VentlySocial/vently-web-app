@@ -184,7 +184,7 @@ declare module "@mui/material/styles" {
             fontFamily: 'var(--font-roboto), Roboto, Helvetica',
             fontSize: "14px",
             fontWeight: 400,
-            letterSpacing: "0.17px",
+            letterSpacing: "0.15px",
             lineHeight: 1.43,
         },
         caption: {
