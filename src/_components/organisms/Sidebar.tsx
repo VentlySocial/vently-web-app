@@ -8,10 +8,6 @@ import {
     Box,
     Divider,
     List,
-    ListItem,
-    ListItemButton,
-    ListItemIcon,
-    ListItemText,
     Paper,
     Typography,
 } from "@mui/material";
@@ -33,8 +29,7 @@ const SideBar = () => {
                     text: "Manage",
                     path: "/events/manage",
                 },
-                
-            ]
+            ] as MenuItem[]
         },
         {
             text: "Contacts",
@@ -45,7 +40,7 @@ const SideBar = () => {
                     text: "Manage",
                     path: "/contacts/manage",
                 },
-            ]
+            ] as MenuItem[]
         },
     ] as MenuItem[];
 
@@ -60,7 +55,7 @@ const SideBar = () => {
             sx={{
                 display: "flex",
                 flexDirection: "column",
-                width: 345,
+                width: 256,
                 height: "100%",
             }}
         >

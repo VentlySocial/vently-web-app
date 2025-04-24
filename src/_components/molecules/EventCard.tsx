@@ -13,83 +13,25 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import React from "react";
+import React, { useState } from "react";
 
+//TODO: move this to models eventually when we are building out backend
 export interface Event {
   id: number;
   title: string;
+  //TODO: add findout how quill stores rich text and change description value
+  description: string;
   image: string | null;
+  //TODO: talk with gargi about addresses stored, pretty sure we had problem before with street addresses vs names
   address: string;
-  time: string;
-  date: string;
-  guests: number;
-  remaining: string;
-  pageViews: number | string;
-  isLive?: boolean;
+  startDate: Date;
+  endDate: Date;
+  timezone: string;
+  capacity: number;
+  registered: number;
+  pageViews: number;
   active: boolean;
-  progress: number;
-  checkedIn?: number;
-  isTemplate?: boolean;
 }
-
-const events: Event[] = [
-  {
-    id: 1,
-    title: "Brunch",
-    image: "url(/image-3.png)",
-    address: "1015 Folsom,\nSan Francisco, CA 94103",
-    time: "10:00 PM - 1:00PM",
-    date: "March 28th",
-    guests: 120,
-    remaining: "300 spots remaining",
-    pageViews: 249,
-    isLive: true,
-    active: true,
-    progress: 30,
-  },
-  {
-    id: 2,
-    title: "Cocktail Party",
-    image: "/image-2.png",
-    address: "1015 Folsom,\nSan Francisco, CA 94103",
-    time: "10:00 PM - 1:00PM",
-    date: "March 28th",
-    guests: 120,
-    remaining: "300 tickets left",
-    pageViews: 249,
-    checkedIn: 100,
-    active: false,
-    progress: 30,
-  },
-  {
-    id: 3,
-    title: "Cocktail Party",
-    image: "/image.png",
-    address: "1015 Folsom,\nSan Francisco, CA 94103",
-    time: "10:00 PM - 1:00PM",
-    date: "March 28th",
-    guests: 120,
-    remaining: "300 tickets remaining",
-    pageViews: 249,
-    active: true,
-    progress: 30,
-  },
-  {
-    id: 4,
-    title: "Some Party",
-    image: null,
-    address: "Address",
-    time: "Start - End",
-    date: "Date",
-    guests: 0,
-    remaining: "tickets left",
-    pageViews: "00",
-    checkedIn: 0,
-    active: false,
-    isTemplate: true,
-    progress: 0,
-  },
-];
 
 interface EventCardProps {
   event: Event;
@@ -97,15 +39,64 @@ interface EventCardProps {
 
 const EventCard: React.FC<EventCardProps> = ({ event }) => {
   const textColor = event.active ? "white" : "text.secondary";
+  const [isLive, setIsLive] = useState(false);
+  
+  // Function to get current date in the event's timezone
+  const getCurrentDateInTimezone = (timezone: string) => {
+    const now = new Date();
+    
+    // Get formatted parts in the specified timezone
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+      hour12: false
+    });
+    
+    // Parse the formatted string back to a local date
+    const parts = formatter.formatToParts(now);
+    const dateObj: {[key: string]: number} = {};
+    
+    parts.forEach(part => {
+      if (part.type !== 'literal') {
+        dateObj[part.type] = parseInt(part.value);
+      }
+    });
+    
+    // Adjust month (0-indexed in Date constructor)
+    if (dateObj.month) dateObj.month--;
+    
+    return new Date(
+      dateObj.year,
+      dateObj.month,
+      dateObj.day,
+      dateObj.hour,
+      dateObj.minute,
+      dateObj.second
+    );
+  };
+  
+  // Check if event is live using timezone-aware date
+  React.useEffect(() => {
+    const currentTimeInEventTimezone = getCurrentDateInTimezone(event.timezone);
+    
+    if (event.active && 
+        event.startDate < currentTimeInEventTimezone && 
+        event.endDate > currentTimeInEventTimezone) {
+      setIsLive(true);
+    }
+  }, [event]);
 
   return (
     <Card
       sx={{
         bgcolor: "#1f2a3d",
-        height: "100%",
-        ...(event.isTemplate && {
-          border: "1px dashed rgba(255, 255, 255, 0.5)",
-        }),
+        height: "714px",
+        width: "476px",
       }}
     >
       <CardContent sx={{ p: 4 }}>
@@ -115,6 +106,7 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
               <CardMedia
                 component="img"
                 height="328"
+                //TODO: fetch image from backend
                 image={event.image}
                 alt={event.title}
                 sx={{ borderRadius: event.id === 1 ? "80px" : 0 }}
@@ -128,7 +120,7 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
               />
             )}
 
-            {event.isLive && (
+            {isLive && (
               <Chip
                 label="Live"
                 color="success"
@@ -168,7 +160,7 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
                       color={event.active ? "inherit" : "disabled"}
                     />
                     <Typography variant="body1" color={textColor}>
-                      {event.time}
+                      {event.startDate.toLocaleTimeString()} - {event.endDate.toLocaleTimeString()}
                     </Typography>
                   </Stack>
 
@@ -183,7 +175,7 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
                       color={event.active ? "inherit" : "disabled"}
                     />
                     <Typography variant="body1" color={textColor}>
-                      {event.date}
+                      {event.startDate.toLocaleDateString()}
                     </Typography>
                   </Stack>
                 </Stack>
@@ -200,19 +192,19 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
               alignItems="center"
             >
               <Typography variant="h6" fontWeight="medium" color={textColor}>
-                {event.guests} Guests
+                {event.registered} Guests
               </Typography>
 
-              {event.checkedIn !== undefined && (
+              {!isLive && (
                 <Typography variant="body1" color="text.secondary">
-                  {event.checkedIn} checked in
+                  {event.registered} checked in
                 </Typography>
               )}
             </Box>
 
             <LinearProgress
               variant="determinate"
-              value={event.progress}
+              value={event.registered / event.capacity * 100}
               sx={{
                 height: 4,
                 bgcolor: event.active
@@ -238,7 +230,7 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
                 variant="body2"
                 color={event.active ? "white" : "text.disabled"}
               >
-                {event.remaining}
+                {event.capacity - event.registered} remaining
               </Typography>
             </Stack>
           </Stack>
@@ -264,26 +256,4 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
   );
 };
 
-const EventGrid: React.FC = () => {
-  return (
-    <Box>
-      <Grid
-        container
-        spacing={3}
-        sx={{
-          p: 3,
-          borderRadius: "5px",
-          border: "1px dashed #9747ff",
-        }}
-      >
-        {events.map((event) => (
-          <Grid item xs={12} sm={6} md={6} key={event.id}>
-            <EventCard event={event} />
-          </Grid>
-        ))}
-      </Grid>
-    </Box>
-  );
-};
-
-export default EventGrid;
+export default EventCard;
