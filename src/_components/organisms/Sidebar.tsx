@@ -2,12 +2,10 @@
 
 import EmailIcon from "@mui/icons-material/Email";
 import EventIcon from "@mui/icons-material/Event";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import HelpIcon from "@mui/icons-material/Help";
 import SettingsIcon from "@mui/icons-material/Settings";
 import {
     Box,
-    Collapse,
     Divider,
     List,
     ListItem,
@@ -18,98 +16,44 @@ import {
     Typography,
 } from "@mui/material";
 import React, { useState } from "react";
+import MenuNode, { MenuItem } from "../molecules/MenuNode";
 
 const SideBar = () => {
 
-    //TODO: change to take in JSON describing structure and make it adaptable, add in json to core/entities/models?
-    const [expanded, setExpanded] = useState({
-        members: false,
-        events: false,
-        contacts: false,
-    });
     //TODO: add selected state as we add more items to to the sidebar
-    const [selected, setSelected] = useState("");
+    const [selected, setSelected] = useState("/events/manage");
 
     const menuItems = [
-        // { text: "Dashboard", icon: <HomeIcon />, expandable: false },
-        // {
-        //     text: "Members",
-        //     icon: <PersonIcon />,
-        //     expandable: true,
-        //     section: "members",
-        // },
         {
             text: "Events",
             icon: <EventIcon />,
-            expandable: true,
-            section: "events",
+            path: "/events",
+            children: [
+                {
+                    text: "Manage",
+                    path: "/events/manage",
+                },
+                
+            ]
         },
         {
             text: "Contacts",
             icon: <EmailIcon />,
-            expandable: true,
-            section: "contacts",
+            path: "/contacts",
+            children: [
+                {
+                    text: "Manage",
+                    path: "/contacts/manage",
+                },
+            ]
         },
-        // { text: "Reports", icon: <AssessmentIcon />, expandable: false },
-    ];
+    ] as MenuItem[];
 
     const bottomMenuItems = [
-        { text: "Help", icon: <HelpIcon /> },
-        { text: "Settings", icon: <SettingsIcon /> },
-    ];
+        { text: "Help", icon: <HelpIcon />, path: "/help" },
+        { text: "Settings", icon: <SettingsIcon />, path: "/settings" },
+    ] as MenuItem[];
 
-    const handleToggle = (section: string) => {
-        // TODO: do we want to have only one submenu open at a time?
-        // setExpanded(setOnlyOneTrue(expanded, section));
-        setExpanded((prev) => ({
-        ...prev,
-        [section]: !prev[section as keyof typeof prev],
-        }));
-    };
-
-    const expandedItems = (item: string) => {
-        return (
-            <Collapse in={expanded[item as keyof typeof expanded]} timeout="auto">
-                <List disablePadding>
-                    {/* TODO: add more dropdown items */}
-                    {((expanded.members && item === "members") || (expanded.events && item === "events") || (expanded.contacts && item === "contacts")) && (
-                        <ListItem>
-                            <ListItemButton 
-                                selected={selected === item + "Manage"}
-                                id={item + "Manage"}
-                                sx={{ 
-                                    pl: 2, 
-                                    py: 1, 
-                                    ml: 5,
-                                    borderRadius: 2,
-                                    "&:hover": {
-                                        bgcolor: "action.hover",
-                                    },
-                                    "&:selected": {
-                                        bgcolor: "action.selected",
-                                    }
-                                }}
-                                //TODO: change to navigate to the correct page
-                                onClick={() => {
-                                    setSelected(item + "Manage");
-                                }}
-                            >
-                                <ListItemText
-                                    primary="Manage"
-                                    slotProps={{
-                                        primary: {
-                                            variant: "body2",
-                                            color: "text.primary",
-                                        }
-                                    }}
-                                />
-                            </ListItemButton>
-                        </ListItem>
-                    )}
-                </List>
-            </Collapse>
-        )
-    }
 
     return (
         <Box
@@ -128,62 +72,25 @@ const SideBar = () => {
                 justifyContent: "space-between",
                 height: "100%",
                 padding: 2.5,
-                bgcolor: "background.paper",
+                bgcolor: "background.paperElevation1",
             }}
         >
             <List disablePadding>
                 {menuItems.map((item) => (
-                    <React.Fragment key={item.text}>
-                        <ListItem key={item.text} disablePadding>
-                            <ListItemButton
-                                sx={{ px: 2, py: 1, borderRadius: 2 }}
-                            >
-                                <ListItemIcon sx={{ minWidth: 56 }}>{item.icon}</ListItemIcon>
-                                <ListItemText
-                                    disableTypography
-                                    primary={<Typography variant="h6" component="div" color="primary.white">{item.text}</Typography> }
-                                />
-                                {item.expandable && (
-                                    <ExpandMoreIcon
-                                        sx={{
-                                        transform: expanded[item.section as keyof typeof expanded]
-                                            ? "rotate(180deg)"
-                                            : "rotate(0deg)",
-                                        transition: "transform 0.3s",
-                                        }}
-                                        onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleToggle(item.section!);
-                                        }}
-                                    />
-                                )}
-                            </ListItemButton>
-                        </ListItem>
-                        {(expandedItems(item.section!))}
-                    </React.Fragment>
+                    <MenuNode key={item.path} item={item} selected={selected} setSelected={setSelected} />
                 ))}
             </List>
 
             <Box sx={{ display: "flex", flexDirection: "column" }}>
             <List disablePadding>
                 {bottomMenuItems.map((item) => (
-                <ListItem key={item.text} disablePadding>
-                    <ListItemButton sx={{ px: 2, py: 1, borderRadius: 2 }}>
-                        <ListItemIcon sx={{ minWidth: 56 }}>{item.icon}</ListItemIcon>
-                        <ListItemText
-                            primary={item.text}
-                            slotProps={{
-                                primary: {
-                                    variant: "body1",
-                                    color: "text.primary",
-                                    fontWeight: 700,
-                                    sx: { fontWeight: 'bold' }
-                                },
-                            }}
-                        />
-                    </ListItemButton>
-                    {/* TODO: add onclick functionality */}
-                </ListItem>
+                    <MenuNode 
+                        key={item.text} 
+                        item={item} 
+                        selected={selected} 
+                        setSelected={setSelected} 
+                        sxProps={{ ml: 0 }}
+                    />
                 ))}
             </List>
                 <Box
@@ -195,9 +102,9 @@ const SideBar = () => {
                     }}
                 >
                     <Divider sx={{ width: "100%", mb: 1 }} />
-                    <Typography variant="caption" color="text.secondary">
-                    © 2025 Vently. All rights reserved.
-                    </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                            © 2025 Vently. All rights reserved.
+                        </Typography>
                 </Box>
             </Box>
         </Paper>

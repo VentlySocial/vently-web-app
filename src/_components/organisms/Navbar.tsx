@@ -11,7 +11,7 @@ import {
 } from "@mui/material";
 import React from "react";
 
-import CommunityHeader from "../molecules/Communityheader";
+import CommunityHeader from "../molecules/CommunityHeader";
 
 const NavBar = () => {
     return (
