@@ -73,11 +73,9 @@ const EventsGroup = ({ events, title }: EventsGroupProps) => {
       <Box 
         sx={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))',
-          gap: 4,
+          gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+          gap: 3,
           width: '100%',
-          justifyContent: 'space-between',
-          alignItems: 'space-between',
           '& > *': {
             display: 'flex',
             justifyContent: 'center',
@@ -85,7 +83,7 @@ const EventsGroup = ({ events, title }: EventsGroupProps) => {
         }}
       >
         {events.map((event) => (
-          <Box key={event.id} sx={{ width: '100%', maxWidth: '480px' }}>
+          <Box key={event.id} sx={{ width: '100%', height: '100%' }}>
             <EventCard event={event} />
           </Box>
         ))}
