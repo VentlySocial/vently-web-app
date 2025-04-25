@@ -22,7 +22,9 @@ const Loading = () => {
                     justifyContent: "center",
                 }}
             >
-                <CircularProgress />
+                <CircularProgress 
+                    color="primary"
+                />
             </Box>
         </Stack>
     );

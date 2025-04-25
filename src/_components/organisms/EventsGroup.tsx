@@ -1,9 +1,8 @@
 import CalendarToday from "@mui/icons-material/CalendarToday";
 import {
   Box,
-  Grid,
   Typography,
-  Icon
+  Grid,
 } from "@mui/material";
 import React from "react";
 import EventCard, { Event } from "../molecules/EventCard";
@@ -48,35 +47,49 @@ interface EventsGroupProps {
 const EventsGroup = ({ events, title }: EventsGroupProps) => {
 
   if (events.length === 0) {
-    return 
+    return
   }
 
   return (
     <Box
       sx={{
-        bgcolor: "#111928",
+        display: "flex",
+        flexDirection: "column",
+        gap: 2,
+        p: 2,
+        bgcolor: "background.paperElevation1",
         borderRadius: 1,
-        p: 4,
       }}
     >
       <Typography 
         sx={{
           color: "white",
-          mb: 4,
         }}
         variant="h6" 
       >
         {title}
       </Typography>
 
-      <Grid 
-        container 
-        spacing={2}
+      <Box 
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))',
+          gap: 4,
+          width: '100%',
+          justifyContent: 'space-between',
+          alignItems: 'space-between',
+          '& > *': {
+            display: 'flex',
+            justifyContent: 'center',
+          },
+        }}
       >
         {events.map((event) => (
-          <EventCard key={event.id} event={event} />
+          <Box key={event.id} sx={{ width: '100%', maxWidth: '480px' }}>
+            <EventCard event={event} />
+          </Box>
         ))}
-      </Grid>
+      </Box>
     </Box>
   );
 };
