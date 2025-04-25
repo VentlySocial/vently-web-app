@@ -14,6 +14,8 @@ import {
   Typography,
 } from "@mui/material";
 import React, { useState } from "react";
+import ProgressBar from "../atoms/ProgressBar";
+import { wrap } from "module";
 
 //TODO: move this to models eventually when we are building out backend
 export interface Event {
@@ -23,7 +25,10 @@ export interface Event {
   description: string;
   image: string | null;
   //TODO: talk with gargi about addresses stored, pretty sure we had problem before with street addresses vs names
-  address: string;
+  streetAddress: string;
+  city: string;
+  state: string;
+  zip: string;
   startDate: Date;
   endDate: Date;
   timezone: string;
@@ -38,7 +43,7 @@ interface EventCardProps {
 }
 
 const EventCard: React.FC<EventCardProps> = ({ event }) => {
-  const textColor = event.active ? "white" : "text.secondary";
+  const textColor = (event.active && event.endDate >= new Date()) ? "white" : "text.secondary";
   const [isLive, setIsLive] = useState(false);
   
   // Function to get current date in the event's timezone
@@ -79,14 +84,30 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
       dateObj.second
     );
   };
+
+  const MonthDayFormatter = (date: Date) => {
+    const formattedDate = date.toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric'
+    });
+    const splitDate = formattedDate.split(" ");
+    if (splitDate[1] === "1" || splitDate[1] === "21" || splitDate[1] === "31") {
+      return formattedDate + "st";
+    } else if (splitDate[1] === "2" || splitDate[1] === "22") {
+      return formattedDate + "nd";
+    } else if (splitDate[1] === "3" || splitDate[1] === "23") {
+      return formattedDate + "rd";
+    }
+    return formattedDate + 'th';
+  }
   
   // Check if event is live using timezone-aware date
   React.useEffect(() => {
     const currentTimeInEventTimezone = getCurrentDateInTimezone(event.timezone);
     
-    if (event.active && 
-        event.startDate < currentTimeInEventTimezone && 
-        event.endDate > currentTimeInEventTimezone) {
+    if (event.active &&
+        event.startDate <= currentTimeInEventTimezone &&
+        event.endDate >= currentTimeInEventTimezone) {
       setIsLive(true);
     }
   }, [event]);
@@ -95,11 +116,14 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
     <Card
       sx={{
         bgcolor: "#1f2a3d",
-        height: "714px",
-        width: "476px",
+        height: "auto",
+        width: "100%",
+        maxWidth: "476px",
+        position: "relative",
+        border: "1px solid red",
       }}
     >
-      <CardContent sx={{ p: 4 }}>
+      <CardContent>
         <Stack spacing={4}>
           <Stack spacing={6}>
             {event.image ? (
@@ -127,8 +151,8 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
                 size="small"
                 sx={{
                   position: "absolute",
-                  top: 16,
-                  right: 16,
+                  top: "0px",
+                  right: "48px",
                   bgcolor: "#388e3c",
                 }}
               />
@@ -148,9 +172,12 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
                   <Typography
                     variant="body1"
                     color={textColor}
-                    sx={{ whiteSpace: "pre-line" }}
+                    sx={{ 
+                      whiteSpace: "pre-line",
+                      overflow: "wrap",
+                    }}
                   >
-                    {event.address}
+                    {event.streetAddress}, {event.city}, {event.state} {event.zip}
                   </Typography>
                 </Box>
 
@@ -159,8 +186,8 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
                     <AccessTimeIcon
                       color={event.active ? "inherit" : "disabled"}
                     />
-                    <Typography variant="body1" color={textColor}>
-                      {event.startDate.toLocaleTimeString()} - {event.endDate.toLocaleTimeString()}
+                    <Typography variant="body2" color={textColor}>
+                      {event.startDate.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})} - {event.endDate.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}
                     </Typography>
                   </Stack>
 
@@ -174,8 +201,8 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
                       fontSize="small"
                       color={event.active ? "inherit" : "disabled"}
                     />
-                    <Typography variant="body1" color={textColor}>
-                      {event.startDate.toLocaleDateString()}
+                    <Typography variant="body2" color={textColor}>
+                      {MonthDayFormatter(event.startDate)}
                     </Typography>
                   </Stack>
                 </Stack>
@@ -185,57 +212,11 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
 
           <Divider sx={{ bgcolor: "#353c48" }} />
 
-          <Stack spacing={2} py={2}>
-            <Box
-              display="flex"
-              justifyContent="space-between"
-              alignItems="center"
-            >
-              <Typography variant="h6" fontWeight="medium" color={textColor}>
-                {event.registered} Guests
-              </Typography>
+          <ProgressBar maxCapacity={event.capacity} progress={event.registered} unit="Guests" progressText="checked in" maxCapacityText="remaining" color={textColor} />
 
-              {!isLive && (
-                <Typography variant="body1" color="text.secondary">
-                  {event.registered} checked in
-                </Typography>
-              )}
-            </Box>
-
-            <LinearProgress
-              variant="determinate"
-              value={event.registered / event.capacity * 100}
-              sx={{
-                height: 4,
-                bgcolor: event.active
-                  ? "rgba(200, 165, 232, 0.2)"
-                  : "rgba(255, 255, 255, 0.12)",
-                "& .MuiLinearProgress-bar": {
-                  bgcolor: event.active
-                    ? "#c8a5e8"
-                    : "rgba(255, 255, 255, 0.12)",
-                },
-              }}
-            />
-
-            <Stack direction="row" spacing={1.5} alignItems="center">
-              <FiberManualRecordIcon
-                sx={{
-                  width: 11,
-                  height: 11,
-                  color: "#5b4d68",
-                }}
-              />
-              <Typography
-                variant="body2"
-                color={event.active ? "white" : "text.disabled"}
-              >
-                {event.capacity - event.registered} remaining
-              </Typography>
-            </Stack>
-          </Stack>
-
-          <Box pt={4} borderTop={1} borderColor="#353c48">
+          <Divider sx={{ bgcolor: "#353c48" }} />
+          
+          <Box pt={4}>
             <Stack>
               <Typography
                 variant="caption"

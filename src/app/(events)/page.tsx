@@ -11,7 +11,7 @@ import { Add, CalendarToday } from "@mui/icons-material";
 
 import SearchBar from "../../_components/molecules/SearchBar";
 import EventsGroup from "../../_components/organisms/EventsGroup"; 
-import { Event } from "../../_components/molecules/EventCard";
+import EventCard, { Event } from "../../_components/molecules/EventCard";
 
 import { useEffect, useState } from "react";
 import Loading from "@/_components/atoms/Loading";
@@ -23,6 +23,7 @@ export default function Home() {
   const [upcoming, setUpcoming] = useState<Event[]>([]);
   const [past, setPast] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+
   useEffect(() => {  
     const events = [
       {
@@ -30,7 +31,10 @@ export default function Home() {
         title: "Brunch",
         description: "Join us for a delightful brunch experience with friends and family.",
         image: null,
-        address: "1015 Folsom, San Francisco, CA 94103",
+        streetAddress: "1015 Folsom",
+        city: "San Francisco",
+        state: "CA",
+        zip: "94103",
         startDate: new Date("2023-03-28T10:00:00"),
         endDate: new Date("2023-03-28T13:00:00"),
         timezone: "America/Los_Angeles",
@@ -44,7 +48,10 @@ export default function Home() {
         title: "Cocktail Party",
         description: "Elegant evening featuring handcrafted cocktails and appetizers.",
         image: null,
-        address: "1015 Folsom, San Francisco, CA 94103",
+        streetAddress: "1015 Folsom",
+        city: "San Francisco",
+        state: "CA",
+        zip: "94103",
         startDate: new Date("2023-03-28T22:00:00"),
         endDate: new Date("2023-03-29T01:00:00"),
         timezone: "America/Los_Angeles",
@@ -58,7 +65,10 @@ export default function Home() {
         title: "Cocktail Party",
         description: "Networking event with signature drinks and live music.",
         image: null,
-        address: "1015 Folsom, San Francisco, CA 94103",
+        streetAddress: "1015 Folsom",
+        city: "San Francisco",
+        state: "CA",
+        zip: "94103",
         startDate: new Date("2023-03-28T22:00:00"),
         endDate: new Date("2023-03-29T01:00:00"),
         timezone: "America/Los_Angeles",
@@ -72,7 +82,10 @@ export default function Home() {
         title: "Some Party",
         description: "A template for your next amazing event.",
         image: null,
-        address: "Address",
+        streetAddress: "Address",
+        city: "City",
+        state: "State",
+        zip: "Zip",
         startDate: new Date("2027-01-01T18:00:00Z"),
         endDate: new Date("2027-01-01T23:00:00Z"),
         timezone: "UTC",
@@ -86,7 +99,10 @@ export default function Home() {
         title: "Some Party",
         description: "A template for your next amazing event.",
         image: null,
-        address: "Address",
+        streetAddress: "Address",
+        city: "City",
+        state: "State",
+        zip: "Zip",
         startDate: new Date("2027-01-01T18:00:00Z"),
         endDate: new Date("2027-01-01T23:00:00Z"),
         timezone: "UTC",
@@ -100,7 +116,10 @@ export default function Home() {
         title: "Some Party",
         description: "A template for your next amazing event.",
         image: null,
-        address: "Address",
+        streetAddress: "Address",
+        city: "City",
+        state: "State",
+        zip: "Zip",
         startDate: new Date("2027-01-01T18:00:00Z"),
         endDate: new Date("2027-01-01T23:00:00Z"),
         timezone: "UTC",
@@ -111,15 +130,18 @@ export default function Home() {
       },
       {
         id: 7,
-        title: "Some Party",
+        title: "Live Some Party",
         description: "A template for your next amazing event.",
         image: null,
-        address: "Address",
-        startDate: new Date("2027-01-01T18:00:00Z"),
+        streetAddress: "Address",
+        city: "City",
+        state: "State",
+        zip: "Zip",
+        startDate: new Date("2016-01-01T18:00:00Z"),
         endDate: new Date("2027-01-01T23:00:00Z"),
         timezone: "UTC",
         capacity: 100,
-        registered: 0,
+        registered: 60,
         pageViews: 0,
         active: true,
       },
@@ -128,12 +150,15 @@ export default function Home() {
         title: "Some Party",
         description: "A template for your next amazing event.",
         image: null,
-        address: "Address",
+        streetAddress: "Address",
+        city: "City",
+        state: "State",
+        zip: "Zip",
         startDate: new Date("2027-01-01T18:00:00Z"),
         endDate: new Date("2027-01-01T23:00:00Z"),
         timezone: "UTC",
         capacity: 100,
-        registered: 0,
+        registered: 75,
         pageViews: 0,
         active: true,
       },
@@ -142,19 +167,22 @@ export default function Home() {
         title: "Some Party",
         description: "A template for your next amazing event.",
         image: null,
-        address: "Address",
+        streetAddress: "Address",
+        city: "City",
+        state: "State",
+        zip: "Zip",
         startDate: new Date("2027-01-01T18:00:00Z"),
         endDate: new Date("2027-01-01T23:00:00Z"),
         timezone: "UTC",
         capacity: 100,
-        registered: 0,
+        registered: 50,
         pageViews: 0,
         active: true,
       },
-    ];
+    ] as Event[];
     setDrafts(events.filter((event) => !event.active));
-    setUpcoming(events.filter((event) => event.active && event.startDate > new Date()));
-    setPast(events.filter((event) => event.active && event.startDate < new Date()));
+    setUpcoming(events.filter((event) => event.active && event.endDate >= new Date()));
+    setPast(events.filter((event) => event.active && event.endDate < new Date()));
     setLoading(false);
   }, []);
 
@@ -261,7 +289,7 @@ export default function Home() {
       {drafts.length > 0 && <EventsGroup events={drafts} title="Drafts" />}
       {upcoming.length > 0 && <EventsGroup events={upcoming} title="Upcoming" />}
       {past.length > 0 && <EventsGroup events={past} title="Past" />}
-      
+      <EventCard event={upcoming[0]} />
     </Stack>
   );
 }
