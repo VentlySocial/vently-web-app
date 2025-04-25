@@ -289,7 +289,6 @@ export default function Home() {
       {drafts.length > 0 && <EventsGroup events={drafts} title="Drafts" />}
       {upcoming.length > 0 && <EventsGroup events={upcoming} title="Upcoming" />}
       {past.length > 0 && <EventsGroup events={past} title="Past" />}
-      <EventCard event={upcoming[0]} />
     </Stack>
   );
 }
