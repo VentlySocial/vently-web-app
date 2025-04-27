@@ -2,7 +2,7 @@
 
 import { Box, Chip, CardMedia, Stack, Typography } from "@mui/material";
 import { useState, useEffect } from "react";
-import { Event } from "./EventCard";
+import { Event } from "./event-card";
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 
