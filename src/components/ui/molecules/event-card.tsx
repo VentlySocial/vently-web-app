@@ -14,9 +14,9 @@ import {
   Typography,
 } from "@mui/material";
 import React, { useState } from "react";
-import ProgressBar from "../atoms/ProgressBar";
+import ProgressBar from "../atoms/progress-bar";
 import { wrap } from "module";
-import EventCardDetails from "./EventCardDetails";
+import EventCardDetails from "./event-card-details";
 
 //TODO: move this to models eventually when we are building out backend
 export interface Event {

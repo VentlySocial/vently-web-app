@@ -1,116 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+This is a [Next.js](https://nextjs.org) project.
 
-## Vently Web App
+# Vently Web  (Admin Dashboard)
 
-Next.js web application for Vently with Material UI and Tailwind CSS integration.
+This project loosely follows Clean Architecture principles to create a maintainable, testable, and scalable web application.
 
-### Features
+## Clean Architecture Overview
 
-- Next.js 15 with App Router
-- Material UI integration with Tailwind CSS
-- Docker configurations for different environments
-- AWS deployment support (ECR, Fargate)
+Clean Architecture is a software design philosophy that separates the concerns of an application into distinct layers, with dependencies pointing inward. This approach allows for better testability, maintainability, and flexibility. We are following many of the principals without the complexity of dependency injection.
 
-### Getting Started
+## Project Structure
 
-First, set up your environment:
+The project is organized into the following structure:
 
-```bash
-# Copy the example env file
-cp .env.example .env
-# Edit the .env file with your values
-nano .env
-```
+### 1. Core Layer (`src/core/`)
 
-#### Development Options
+The innermost layer containing business logic and rules. This layer has no dependencies on external frameworks or libraries.
 
-1. **Local Development (without Docker)**
+#### Entities (`src/core/entities/`)
+- Contains business entities and interfaces
+- Defines the core business objects and their relationships
+- Example: `User.ts` - Defines the User entity
 
-```bash
-npm install
-npm run dev
-```
+#### Use Cases (`src/core/usecases/`)
+- Implements application-specific business rules
+- Orchestrates the flow of data to and from entities
+- Example: `auth/IsAuthenticatedUseCase.ts` - Checks if a user is authenticated
 
-2. **Docker Development Environment**
+#### Repositories (`src/core/repositories/`)
+- Defines interfaces for data access
+- Allows the core to remain independent of external data sources
+- Example: `AuthRepository.ts` - Defines methods for authentication operations
 
-```bash
-# Start development environment with hot reloading
-./docker-run.sh dev
+### 2. Components (`src/components/`)
 
-# If you need to rebuild the container
-./docker-run.sh --build dev
-```
+The components directory stores components that are used on more than just a single page. Components which are used only on a single page should be located without that page's directory.
 
-#### Production Testing
+#### WIP  (`src/components/wip/`)
+- Work in progress (temporary, we will remove this eventually)
 
-```bash
-# Test the production build locally
-./docker-run.sh local
+#### UI  (`src/components/ui/`)
+- Components which are ready to be used
 
-# Simulate the exact production environment
-./docker-run.sh prod
-```
+They are further organized based upon their complexity.
 
-### Docker Environments
+#### Atoms  (`src/components/ui/atoms`)
+- Basic building blocks (buttons, inputs)
+#### Molecules  (`src/components/ui/molecules`)
+- Combinations of atoms (form fields, cards)
+#### Organisms  (`src/components/ui/organisms`)
+- Complex UI sections (forms, navigation)
 
-This project includes multiple Docker configurations for different environments:
+### 3. Libraries (`src/lib/`)
 
-- **Development** (`Dockerfile.dev`): Includes hot reloading and development tools
-- **Local** (`Dockerfile.local`): Production build with development tools for testing
-- **Production** (`Dockerfile`): Optimized for security and performance in production
+The lib folder contains code for utlizing third party libraries, such as database frameworks.
 
-You can run these environments using the provided `docker-run.sh` script:
+### 4. App (`src/app/`)
 
-```bash
-./docker-run.sh [OPTIONS] ENVIRONMENT
+#### App (`src/app/`)
+- Next.js App Router structure
+- Contains page components and routing
+- Includes layout components and providers
 
-# OPTIONS:
-#   -b, --build    Force rebuild of the Docker image
-#   -e, --env      Specify an env file to use (default: .env)
-#   -h, --help     Show this help message
+## Development Guidelines
 
-# ENVIRONMENT: dev, local, or prod
-```
+1. Keep the core layer free of external dependencies
+2. Keep UI components focused on presentation, not business logic
+3. Use contexts for global state management
+4. One component / export per file
+5. Files should be named using Kebab-Case (event-image.tsx)
+7. Use meaningful variable and function names that clearly express their purpose
+8. Keep components small and focused on a single responsibility
+9. Fix all lint issues
+10. Use client components only when absolutely required
 
-### AWS Deployment
 
-To deploy to AWS ECS/Fargate:
-
-1. Set up your AWS credentials and configuration
-2. Update the AWS configuration in `aws-deploy-config.json` if needed
-3. Run the deployment script:
-
-```bash
-./deploy-to-aws.sh
-```
-
-For CodeArtifact setup:
-
-```bash
-# Authenticate with AWS CodeArtifact
-./aws-codeartifact-login.sh
-```
-
-### Environment Variables
-
-Key environment variables:
-
-- `AWS_ACCESS_KEY_ID` - AWS access key for deployments and CodeArtifact
-- `AWS_SECRET_ACCESS_KEY` - AWS secret key
-- `AWS_DEFAULT_REGION` - AWS region (default: us-west-2)
-- `NEXT_PUBLIC_API_URL` - URL for the backend API
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

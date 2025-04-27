@@ -5,7 +5,7 @@ import {
   Grid,
 } from "@mui/material";
 import React from "react";
-import EventCard, { Event } from "../molecules/EventCard";
+import EventCard, { Event } from "../molecules/event-card";
 
 // Define the valid title types
 type EventGroupTitle = "Drafts" | "Upcoming" | "Past";
