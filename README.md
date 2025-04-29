@@ -19,7 +19,7 @@ The innermost layer containing business logic and rules. This layer has no depen
 #### Entities (`src/core/entities/`)
 - Contains business entities and interfaces
 - Defines the core business objects and their relationships
-- Example: `User.ts` - Defines the User entity
+- Example: `user.ts` - Defines the User entity
 
 #### Use Cases (`src/core/usecases/`)
 - Implements application-specific business rules
@@ -67,10 +67,51 @@ The lib folder contains code for utlizing third party libraries, such as databas
 2. Keep UI components focused on presentation, not business logic
 3. Use contexts for global state management
 4. One component / export per file
-5. Files should be named using Kebab-Case (event-image.tsx)
+5. Files should be named as themeProvider.tsx, not themeprovider.tsx and not theme-provider.tsx
 7. Use meaningful variable and function names that clearly express their purpose
 8. Keep components small and focused on a single responsibility
 9. Fix all lint issues
 10. Use client components only when absolutely required
+
+## Docker Development Environment
+
+This project includes Docker configurations for local development with MongoDB.
+
+### Local Development with Docker and MongoDB
+
+To start the development environment with MongoDB:
+
+```bash
+# Start containers in foreground
+./docker-run-local.sh
+
+# Start containers in background
+./docker-run-local.sh -d
+
+# Rebuild and start containers
+./docker-run-local.sh -b
+
+# Stop containers
+./docker-run-local.sh -s
+```
+
+This setup includes:
+
+1. **Next.js Application**: Running on http://localhost:3000
+2. **MongoDB**: Running on mongodb://localhost:27017
+   - Username: admin
+   - Password: password
+   - Database: vently
+3. **MongoDB Express**: Web-based MongoDB admin interface at http://localhost:8081
+
+### Environment Variables
+
+The Docker Compose setup uses the following environment variables:
+
+- `MONGODB_URI`: Connection string for MongoDB (default: mongodb://mongodb:27017/vently)
+- `NEXTAUTH_URL`: URL for NextAuth.js (default: http://localhost:3000)
+- `NEXTAUTH_SECRET`: Secret key for NextAuth.js (default: your-secret-key-here)
+
+You can modify these in the `docker-compose.yml` file or create a `.env` file in the project root.
 
 
