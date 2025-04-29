@@ -5,7 +5,8 @@ import {
   Typography,
   Stack,
   Button,
-  Icon
+  Icon,
+  Link
 } from "@mui/material"
 import { Add, CalendarToday } from "@mui/icons-material";
 
@@ -30,7 +31,7 @@ export default function Home() {
         id: 1,
         title: "Brunch",
         description: "Join us for a delightful brunch experience with friends and family.",
-        image: null,
+        imageURL: null,
         streetAddress: "1015 Folsom",
         city: "San Francisco",
         state: "CA",
@@ -47,7 +48,7 @@ export default function Home() {
         id: 2,
         title: "Cocktail Party",
         description: "Elegant evening featuring handcrafted cocktails and appetizers.",
-        image: null,
+        imageURL: null,
         streetAddress: "1015 Folsom",
         city: "San Francisco",
         state: "CA",
@@ -64,7 +65,7 @@ export default function Home() {
         id: 3,
         title: "Cocktail Party",
         description: "Networking event with signature drinks and live music.",
-        image: null,
+        imageURL: null,
         streetAddress: "1015 Folsom",
         city: "San Francisco",
         state: "CA",
@@ -81,7 +82,7 @@ export default function Home() {
         id: 4,
         title: "Some Party",
         description: "A template for your next amazing event.",
-        image: null,
+        imageURL: null,
         streetAddress: "Address",
         city: "City",
         state: "State",
@@ -98,7 +99,7 @@ export default function Home() {
         id: 5,
         title: "Some Party",
         description: "A template for your next amazing event.",
-        image: null,
+        imageURL: null,
         streetAddress: "Address",
         city: "City",
         state: "State",
@@ -115,7 +116,7 @@ export default function Home() {
         id: 6,
         title: "Some Party",
         description: "A template for your next amazing event.",
-        image: null,
+        imageURL: null,
         streetAddress: "Address",
         city: "City",
         state: "State",
@@ -132,7 +133,7 @@ export default function Home() {
         id: 7,
         title: "Live Some Party",
         description: "A template for your next amazing event.",
-        image: null,
+        imageURL: null,
         streetAddress: "Address",
         city: "City",
         state: "State",
@@ -149,7 +150,7 @@ export default function Home() {
         id: 8,
         title: "Some Party",
         description: "A template for your next amazing event.",
-        image: null,
+        imageURL: null,
         streetAddress: "Address",
         city: "City",
         state: "State",
@@ -166,7 +167,7 @@ export default function Home() {
         id: 9,
         title: "Some Party",
         description: "A template for your next amazing event.",
-        image: null,
+        imageURL: null,
         streetAddress: "Address",
         city: "City",
         state: "State",
@@ -229,9 +230,10 @@ export default function Home() {
           Create your first event
         </Typography>
     
-        <Button
-          variant="contained"
-          startIcon={<Add />}
+        <Link href="/createedit">
+          <Button
+            variant="contained"
+            startIcon={<Add />}
           sx={{
             bgcolor: "#e0e0e0",
             color: "black",
@@ -243,8 +245,9 @@ export default function Home() {
             padding: "6px 16px",
           }}
         >
-          Create Event
-        </Button>
+            Create Event
+          </Button>
+        </Link>
       </Stack>
     );
   }
@@ -267,10 +270,11 @@ export default function Home() {
           Manage
         </Typography>
 
-        <Button
-          variant="contained"
-          startIcon={<Add />}
-          //TODO: add routing to create event page
+        <Link href="/createedit">
+          <Button
+            variant="contained"
+            startIcon={<Add />}
+            //TODO: add routing to create event page
           sx={{
               backgroundColor: "#e0e0e0",
               color: "black",
@@ -282,6 +286,7 @@ export default function Home() {
         >
           Create Event
         </Button>
+        </Link>
       </Stack>
 
       <SearchBar query={query} setQuery={setQuery} />

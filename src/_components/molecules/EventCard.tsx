@@ -13,7 +13,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import React, { useState } from "react";
+import React from "react";
 import ProgressBar from "../atoms/ProgressBar";
 import { wrap } from "module";
 import EventCardDetails from "./EventCardDetails";
@@ -24,7 +24,7 @@ export interface Event {
   title: string;
   //TODO: add findout how quill stores rich text and change description value
   description: string;
-  image: string | null;
+  imageURL: string | null;
   //TODO: talk with gargi about addresses stored, pretty sure we had problem before with street addresses vs names
   streetAddress: string;
   city: string;
