@@ -4,12 +4,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.dev
+      target: dev
     ports:
       - "3000:3000"
-    volumes:
-      - .:/app
-      - /app/node_modules
-      - /app/.next
     environment:
       - NODE_ENV=development
       - MONGODB_URI=mongodb://mongodb:27017/vently
@@ -17,7 +14,10 @@ services:
       - NEXTAUTH_SECRET=your-secret-key-here
     depends_on:
       - mongodb
-    command: npm run dev
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
 
   # MongoDB instance
   mongodb:
