@@ -72,5 +72,7 @@ The lib folder contains code for utlizing third party libraries, such as databas
 8. Keep components small and focused on a single responsibility
 9. Fix all lint issues
 10. Use client components only when absolutely required
+11. Segment each file by logic adding in comments to describe and segment the logic flow
+12. Keep data fetching at the parent component level keeping one source of truth, passing down the data to child components
 
 
