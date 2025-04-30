@@ -44,6 +44,3 @@ export interface Event {
         ticket_tier_id: string;
     }[];
 }
-
-export type CreateEventDTO = Omit<Event, 'id' | 'status' | 'sales'>;
-export type UpdateEventDTO = Partial<CreateEventDTO>;

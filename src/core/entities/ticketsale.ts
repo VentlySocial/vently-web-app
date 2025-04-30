@@ -14,5 +14,7 @@ export interface TicketSale {
     status: TicketSaleStatus;
 }
 
-export type CreateTicketSaleDTO = Omit<TicketSale, 'purchase_info.stripe_id' >;
+export type CreateTicketSaleDTO = Omit<TicketSale, 'purchase_info'> & {
+  purchase_info: Omit<TicketSale['purchase_info'], 'stripe_id'>;
+};
 export type UpdateTicketSaleDTO = Partial<CreateTicketSaleDTO>;
