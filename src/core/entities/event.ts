@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
-import { EventStatus, TicketSaleStatus } from '../../infrastructure/mongodb/models/event';
-
+import { EventStatus } from '../../infrastructure/mongodb/models/event';
+import { TicketSaleStatus } from '../../infrastructure/mongodb/models/ticketsale';
 export interface Event {
     id: string;
     communityId: mongoose.Types.ObjectId;
