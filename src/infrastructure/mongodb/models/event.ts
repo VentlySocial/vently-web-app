@@ -1,11 +1,6 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
 import { createModel } from './index';
-export enum TicketSaleStatus {
-  PENDING = 'pending',
-  COMPLETED = 'completed',
-  CANCELLED = 'cancelled',
-}
-
+import { TicketSaleStatus } from './ticketsale';
 export enum EventStatus {
   DRAFT = 'draft',
   PUBLISHED = 'published',
