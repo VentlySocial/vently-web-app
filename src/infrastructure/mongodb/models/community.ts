@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
+import { createModel } from './index';
 
 enum DomainType {
     SUBDOMAIN = 'subdomain',
@@ -117,10 +118,10 @@ const communitySchema = new Schema<VentlyCommunity>({
             message: 'At least one admin is required',
         },
     },
-});
+}, { timestamps: true });
 
 communitySchema.statics.findByName = function(name: string) {
     return this.findOne({ name });
 };
 
-export const Community = (mongoose.models.Community as VentlyCommunityModel) || mongoose.model<VentlyCommunity, VentlyCommunityModel>('Community', communitySchema);
+export const Community = createModel<VentlyCommunity, VentlyCommunityModel>('Community', communitySchema, 'communities');

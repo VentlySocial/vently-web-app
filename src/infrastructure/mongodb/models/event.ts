@@ -244,6 +244,5 @@ eventSchema.statics.findDraftEvents = function() {
   });
 };
 
-
 // Create and export the model
 export const Event = mongoose.models.Event || mongoose.model<VentlyEvent>('Event', eventSchema); 
