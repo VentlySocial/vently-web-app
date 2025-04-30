@@ -79,7 +79,8 @@ contactSchema.statics.findByPhoneNumber = function(phone: string, communityId: m
     return this.findOne({ phone_number: phone, communityId: communityId });
 };
 
+// Add index on communityId for faster lookups by community
+contactSchema.index({ communityId: 1 });
+
 //Create and export the model
-export const Contact = mongoose.models.Contact || mongoose.model<VentlyContact>('Contact', contactSchema);
-
-
+export const Contact = (mongoose.models.Contact as VentlyContactModel) || mongoose.model<VentlyContact, VentlyContactModel>('Contact', contactSchema);
