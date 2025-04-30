@@ -9,7 +9,7 @@ export interface VentlyUser extends Document {
   };
   imageId?: string;
   date_created: Date;
-  communities?: mongoose.Types.ObjectId[];
+  communities?: [mongoose.Types.ObjectId];
 }
 
 // Interface for User model (static methods)
@@ -26,17 +26,21 @@ const userSchema = new Schema<VentlyUser>({
       validator: function(v: string) {
         return /^(\+1)?[- ]?(\d{3})[- ]?(\d{3})[- ]?(\d{4})$/.test(v);
       },
-      message: "Invalid US phone number format. Please use XXX-XXX-XXXX format."
+      message: props => `${props.value} i s not a valid US phone number. Please use XXX-XXX-XXXX format.`
     }
   },
   name: {
     firstName: { 
       type: String,
-      required: true 
+      required: true,
+      minlength: 1,
+      maxlength: 20,
     },
     lastName: { 
       type: String, 
-      required: true
+      required: true,
+      minlength: 1,
+      maxlength: 20,
     }
   },
   imageId: {
@@ -49,8 +53,15 @@ const userSchema = new Schema<VentlyUser>({
     default: Date.now
   },
   communities: {
-    type: [String],
-    required: false,
+    type: [mongoose.Schema.Types.ObjectId],
+    required: true,
+    ref: 'Community',
+    validate: {
+      validator: function(v: mongoose.Types.ObjectId[]) {
+        return v.length > 0;
+      },
+      message: 'At least one community is required'
+    }
   },
 }, {
   timestamps: true,
