@@ -1,20 +1,19 @@
-import mongoose, { Schema, Document } from 'mongoose';
-import { VentlyCommunity } from './community';
-
-enum TicketSaleStatus {
+import mongoose, { Schema, Document, Model } from 'mongoose';
+import { createModel } from './index';
+export enum TicketSaleStatus {
   PENDING = 'pending',
   COMPLETED = 'completed',
   CANCELLED = 'cancelled',
 }
 
-enum EventStatus {
+export enum EventStatus {
   DRAFT = 'draft',
   PUBLISHED = 'published',
   CANCELLED = 'cancelled',
 }
 
-export interface VentlyEvent extends Document {
-  communityId: mongoose.Types.ObjectId | VentlyCommunity;
+export interface Event extends Document {
+  communityId: mongoose.Types.ObjectId
   name: string;
   imageId: string;
   description: string;
@@ -63,7 +62,13 @@ export interface VentlyEvent extends Document {
   }[];
 }
 
-const eventSchema = new Schema<VentlyEvent>({
+interface EventModel extends Model<Event> {
+  findUpcomingEvents(): Promise<Event[]>;
+  findPastEvents(): Promise<Event[]>;
+  findDraftEvents(): Promise<Event[]>;
+}
+
+const eventSchema = new Schema<Event>({
   communityId: {
     type: mongoose.Schema.Types.ObjectId,
     required: true,
@@ -245,4 +250,4 @@ eventSchema.statics.findDraftEvents = function() {
 };
 
 // Create and export the model
-export const Event = mongoose.models.Event || mongoose.model<VentlyEvent>('Event', eventSchema); 
+export const Event = createModel<Event, EventModel>('Event', eventSchema); 

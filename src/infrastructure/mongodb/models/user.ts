@@ -1,7 +1,8 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
+import { createModel } from './index';
 
 // Interface for the User document (what's stored in MongoDB)
-export interface VentlyUser extends Document {
+export interface User extends Document {
   phone_number: string;
   name: {
     firstName: string;
@@ -13,11 +14,11 @@ export interface VentlyUser extends Document {
 }
 
 // Interface for User model (static methods)
-interface VentlyUserModel extends Model<VentlyUser> {
-  findByPhoneNumber(phone: string): Promise<VentlyUser | null>;
+interface UserModel extends Model<User> {
+  findByPhoneNumber(phone: string): Promise<User | null>;
 }
 
-const userSchema = new Schema<VentlyUser>({
+const userSchema = new Schema<User>({
   phone_number: {
     type: String,
     required: true,
@@ -74,5 +75,4 @@ userSchema.statics.findByPhoneNumber = function(phone: string) {
 
 // Create and export the model
 // Using type assertion to properly type the model with both instance and static methods
-export const User = (mongoose.models.User as VentlyUserModel) || 
-  mongoose.model<VentlyUser, VentlyUserModel>('User', userSchema); 
+export const User = createModel<User, UserModel>('User', userSchema); 

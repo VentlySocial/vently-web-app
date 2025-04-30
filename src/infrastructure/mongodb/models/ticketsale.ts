@@ -1,12 +1,12 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
-
-enum TicketSaleStatus {
+import { createModel } from './index';
+export enum TicketSaleStatus {
   VALID = 'valid',
   REDEEMED = 'redeemed',
   REFUNDED = 'refunded',
 }
 
-export interface VentlyTicketSale extends Document {
+export interface  TicketSale extends Document {
   contactId: mongoose.Types.ObjectId;
   eventId: mongoose.Types.ObjectId;
   ticketTierId: string;
@@ -19,11 +19,11 @@ export interface VentlyTicketSale extends Document {
   status: TicketSaleStatus;
 }
 
-interface VentlyTicketSaleModel extends Model<VentlyTicketSale> {
-  findByContactIdAndEventId(contactId: string, eventId: string): Promise<VentlyTicketSale | null>;
+interface TicketSaleModel extends Model<TicketSale> {
+  findByContactIdAndEventId(contactId: string, eventId: string): Promise<TicketSale | null>;
 }
 
-const ticketSaleSchema = new Schema<VentlyTicketSale>({
+const ticketSaleSchema = new Schema<TicketSale>({
   contactId: {
     type: Schema.Types.ObjectId,
     ref: 'Contact',
@@ -76,4 +76,4 @@ ticketSaleSchema.statics.findByContactIdAndEventId = function(contactId: string,
 };
 
 // Create and export the model
-export const TicketSale = mongoose.models.TicketSale || mongoose.model<VentlyTicketSale>('TicketSale', ticketSaleSchema); 
+export const TicketSale = createModel<TicketSale, TicketSaleModel>('TicketSale', ticketSaleSchema); 
