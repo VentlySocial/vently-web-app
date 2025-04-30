@@ -6,7 +6,7 @@ export * from './contacts';
 export * from './event';
 export * from './ticketsale'; 
 export * from './community';
-export * from './ventlyuser';
+export * from './user';
 
 // Initialize database and collections
 export async function initializeDatabase() {

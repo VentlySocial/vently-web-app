@@ -1,6 +1,7 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
+import { createModel } from './index';
 
-export interface VentlyContact extends Document {
+export interface Contact extends Document {
     phone_number: string;
     name: {
         firstName: string;
@@ -15,11 +16,11 @@ export interface VentlyContact extends Document {
     source: string;
 }
 
-interface VentlyContactModel extends Model<VentlyContact> {
-    findByPhoneNumber(phone: string): Promise<VentlyContact | null>;
+interface ContactModel extends Model<Contact> {
+    findByPhoneNumber(phone: string): Promise<Contact | null>;
 }
 
-const contactSchema = new Schema<VentlyContact>({
+const contactSchema = new Schema<Contact>({
     phone_number: {
         type: String,
         required: true,
@@ -83,4 +84,4 @@ contactSchema.statics.findByPhoneNumber = function(phone: string, communityId: m
 contactSchema.index({ communityId: 1 });
 
 //Create and export the model
-export const Contact = (mongoose.models.Contact as VentlyContactModel) || mongoose.model<VentlyContact, VentlyContactModel>('Contact', contactSchema);
+export const Contact = createModel<Contact, ContactModel>('Contact', contactSchema);

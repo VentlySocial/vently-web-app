@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
 import { createModel } from './index';
 
-enum DomainType {
+export enum DomainType {
     SUBDOMAIN = 'subdomain',
     TOP_LEVEL_DOMAIN = 'top_level_domain',
 }
