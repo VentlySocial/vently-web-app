@@ -1,5 +1,6 @@
-import mongoose, { Schema, Document, Model } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
+
 export enum TicketSaleStatus {
   VALID = 'valid',
   REDEEMED = 'redeemed',
@@ -7,9 +8,9 @@ export enum TicketSaleStatus {
 }
 
 export interface  TicketSale extends Document {
-  contactId: mongoose.Types.ObjectId;
-  eventId: mongoose.Types.ObjectId;
-  ticketTierId: string;
+  contact_id: mongoose.Types.ObjectId;
+  event_id: mongoose.Types.ObjectId;
+  ticket_tier_id: string;
   purchase_info: {
     stripe_id: string;
     purchase_date: Date;
@@ -19,22 +20,18 @@ export interface  TicketSale extends Document {
   status: TicketSaleStatus;
 }
 
-interface TicketSaleModel extends Model<TicketSale> {
-  findByContactIdAndEventId(contactId: string, eventId: string): Promise<TicketSale | null>;
-}
-
 const ticketSaleSchema = new Schema<TicketSale>({
-  contactId: {
+  contact_id: {
     type: Schema.Types.ObjectId,
     ref: 'Contact',
     required: true,
   },
-  eventId: {
+  event_id: {
     type: Schema.Types.ObjectId,
     ref: 'Event',
     required: true,
   },
-  ticketTierId: {
+  ticket_tier_id: {
     type: String,
     required: true,
   },
@@ -63,18 +60,8 @@ const ticketSaleSchema = new Schema<TicketSale>({
 });
 
 // Add indexes
-ticketSaleSchema.index({ eventId: 1 });
-ticketSaleSchema.index({ contactId: 1 });
-
-// Add instance methods
-ticketSaleSchema.methods.isValid = function(): boolean {
-  return this.status === TicketSaleStatus.VALID;
-};
-
-// Add static methods
-ticketSaleSchema.statics.findByContactIdAndEventId = function(contactId: string, eventId: string) {
-  return this.findOne({ contactId: contactId, eventId: eventId });
-};
+ticketSaleSchema.index({ event_id: -1, status: 1 });
+ticketSaleSchema.index({ contact_id: 1 });
 
 // Create and export the model
-export const TicketSale = createModel<TicketSale, TicketSaleModel>('TicketSale', ticketSaleSchema); 
+export const TicketSale = createModel<TicketSale, mongoose.Model<TicketSale>>('TicketSale', ticketSaleSchema); 

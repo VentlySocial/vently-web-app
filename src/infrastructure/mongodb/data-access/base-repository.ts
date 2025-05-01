@@ -28,7 +28,8 @@ export class BaseRepository<T extends Document> {
      */
     async find(query: any = {}, options: any = {}): Promise<T[]> {
         await this.ensureConnection();
-        return this.model.find(query, null, options);
+        const docs = await this.model.find(query, null, options).lean();
+        return docs as T[];
     }
 
     /**

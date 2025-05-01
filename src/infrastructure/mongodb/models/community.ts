@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document, Model } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
 
 export enum DomainType {
@@ -37,10 +37,6 @@ export interface Community extends Document {
     };
     date_created: Date;
     admins: [mongoose.Types.ObjectId];
-}
-
-interface CommunityModel extends Model<Community> {
-    findByName(name: string): Promise<Community | null>;
 }
 
 const communitySchema = new Schema<Community>({
@@ -120,8 +116,6 @@ const communitySchema = new Schema<Community>({
     },
 }, { timestamps: true });
 
-communitySchema.statics.findByName = function(name: string) {
-    return this.findOne({ name });
-};
+//We might want to add index for owner in the future
 
-export const Community = createModel<Community, CommunityModel>('Community', communitySchema, 'communities');
+export const Community = createModel<Community, mongoose.Model<Community>>('Community', communitySchema);
