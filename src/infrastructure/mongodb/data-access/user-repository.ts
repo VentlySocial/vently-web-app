@@ -23,7 +23,7 @@ export class UserRepository {
      */
     async findByPhoneNumber(phoneNumber: string): Promise<User | null> {
         await this.ensureConnection();
-        return User.findByPhoneNumber(phoneNumber);
+        return User.findOne({phone_number: phoneNumber});
     }
 
     /**

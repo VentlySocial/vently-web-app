@@ -8,7 +8,7 @@ export interface User extends Document {
     first_name: string;
     last_name: string;
   };
-  imageId?: string;
+  image_id: string | null;
   date_created: Date;
   communities?: [mongoose.Types.ObjectId];
 }
@@ -39,9 +39,10 @@ const userSchema = new Schema<User>({
       maxlength: 20,
     }
   },
-  imageId: {
+  image_id: {
     type: String,
-    required: false,
+    required: true,
+    default: null,
   },
   date_created: {
     type: Date,

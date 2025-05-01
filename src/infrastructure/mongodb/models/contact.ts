@@ -7,7 +7,7 @@ export interface Contact extends Document {
         first_name: string;
         last_name: string;
     };
-    image_id?: string;
+    image_id: string | null;
     community_id: mongoose.Types.ObjectId;
     date_created: Date;
     last_active: Date;
@@ -45,7 +45,8 @@ const contactSchema = new Schema<Contact>({
     },  
     image_id: {
         type: String,
-        required: false,
+        required: true,
+        default: null,
     },
     community_id: {
         type: mongoose.Schema.Types.ObjectId,
