@@ -6,7 +6,7 @@ export enum DomainType {
     TOP_LEVEL_DOMAIN = 'top_level_domain',
 }
 
-export interface VentlyCommunity extends Document {
+export interface Community extends Document {
     name: string;
     imageId: string;
     //TODO: add back after MVP
@@ -39,11 +39,11 @@ export interface VentlyCommunity extends Document {
     admins: [mongoose.Types.ObjectId];
 }
 
-interface VentlyCommunityModel extends Model<VentlyCommunity> {
-    findByName(name: string): Promise<VentlyCommunity | null>;
+interface CommunityModel extends Model<Community> {
+    findByName(name: string): Promise<Community | null>;
 }
 
-const communitySchema = new Schema<VentlyCommunity>({
+const communitySchema = new Schema<Community>({
     name: {
         type: String,
         required: true,
@@ -124,4 +124,4 @@ communitySchema.statics.findByName = function(name: string) {
     return this.findOne({ name });
 };
 
-export const Community = createModel<VentlyCommunity, VentlyCommunityModel>('Community', communitySchema, 'communities');
+export const Community = createModel<Community, CommunityModel>('Community', communitySchema, 'communities');

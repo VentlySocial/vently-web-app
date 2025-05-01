@@ -2,7 +2,7 @@ import { connectToDatabase } from '../mongo-db-connection';
 import mongoose from 'mongoose';
 
 // Import all models
-export * from './contacts';
+export * from './contact';
 export * from './event';
 export * from './ticketsale'; 
 export * from './community';

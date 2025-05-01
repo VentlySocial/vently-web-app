@@ -63,7 +63,8 @@ const ticketSaleSchema = new Schema<TicketSale>({
 });
 
 // Add indexes
-ticketSaleSchema.index({ contactId: 1, eventId: 1 });
+ticketSaleSchema.index({ eventId: 1 });
+ticketSaleSchema.index({ contactId: 1 });
 
 // Add instance methods
 ticketSaleSchema.methods.isValid = function(): boolean {
