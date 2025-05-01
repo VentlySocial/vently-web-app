@@ -10,7 +10,7 @@ export interface User extends Document {
   };
   imageId?: string;
   date_created: Date;
-  communities: [mongoose.Types.ObjectId];
+  communities?: [mongoose.Types.ObjectId];
 }
 
 // Interface for User model (static methods)
