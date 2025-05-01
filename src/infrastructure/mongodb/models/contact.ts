@@ -1,23 +1,20 @@
-import mongoose, { Schema, Document, Model } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
 
 export interface Contact extends Document {
     phone_number: string;
     name: {
-        firstName: string;
-        lastName: string;
+        first_name: string;
+        last_name: string;
     };
-    imageId?: string;
-    communityId: mongoose.Types.ObjectId;
+    image_id?: string;
+    community_id: mongoose.Types.ObjectId;
     date_created: Date;
     last_active: Date;
     purchases: mongoose.Types.ObjectId[];
-    //REAME: not sure what source is
-    source: string;
-}
-
-interface ContactModel extends Model<Contact> {
-    findByPhoneNumber(phone: string): Promise<Contact | null>;
+    //The source of the contact, e.g. "website", "email", "phone", "social media", etc.
+    //add back later or just add data to a spreadsheet for Gargi/Nick
+    // source: string;
 }
 
 const contactSchema = new Schema<Contact>({
@@ -33,24 +30,24 @@ const contactSchema = new Schema<Contact>({
         }
     },
     name: {
-        firstName: {
+        first_name: {
             type: String,
             required: true,
             minlength: 1,
             maxlength: 20,
         },
-        lastName: {
+        last_name: {
             type: String,
             required: true,
             minlength: 1,
             maxlength: 20,
         },
-    },
-    imageId: {
+    },  
+    image_id: {
         type: String,
         required: false,
     },
-    communityId: {
+    community_id: {
         type: mongoose.Schema.Types.ObjectId,
         required: true,
         ref: 'Community',
@@ -72,16 +69,14 @@ const contactSchema = new Schema<Contact>({
         required: false,
         ref: 'TicketSale',
     }
-})
+}, {
+    timestamps: true,
+});
 
-
-//Add static methods
-contactSchema.statics.findByPhoneNumber = function(phone: string, communityId: mongoose.Types.ObjectId) {
-    return this.findOne({ phone_number: phone, communityId: communityId });
-};
-
-// Add index on communityId for faster lookups by community
-contactSchema.index({ communityId: 1 });
+contactSchema.index({ 
+    community_id: 1,
+    last_active: -1,
+});
 
 //Create and export the model
-export const Contact = createModel<Contact, ContactModel>('Contact', contactSchema);
+export const Contact = createModel<Contact, mongoose.Model<Contact>>('Contact', contactSchema);

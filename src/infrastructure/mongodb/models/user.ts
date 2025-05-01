@@ -1,21 +1,16 @@
-import mongoose, { Schema, Document, Model } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
 
 // Interface for the User document (what's stored in MongoDB)
 export interface User extends Document {
   phone_number: string;
   name: {
-    firstName: string;
-    lastName: string;
+    first_name: string;
+    last_name: string;
   };
   imageId?: string;
   date_created: Date;
   communities?: [mongoose.Types.ObjectId];
-}
-
-// Interface for User model (static methods)
-interface UserModel extends Model<User> {
-  findByPhoneNumber(phone: string): Promise<User | null>;
 }
 
 const userSchema = new Schema<User>({
@@ -31,13 +26,13 @@ const userSchema = new Schema<User>({
     }
   },
   name: {
-    firstName: { 
+    first_name: { 
       type: String,
       required: true,
       minlength: 1,
       maxlength: 20,
     },
-    lastName: { 
+    last_name: { 
       type: String, 
       required: true,
       minlength: 1,
@@ -68,11 +63,7 @@ const userSchema = new Schema<User>({
   timestamps: true,
 });
 
-// Add static methods
-userSchema.statics.findByPhoneNumber = function(phone: string) {
-  return this.findOne({ phone_number: phone });
-};
-
 // Create and export the model
 // Using type assertion to properly type the model with both instance and static methods
-export const User = createModel<User, UserModel>('User', userSchema); 
+// Change to insantiated mongoose.Model<User> if any methods are added to the model
+export const User = createModel<User, mongoose.Model<User>>('User', userSchema); 

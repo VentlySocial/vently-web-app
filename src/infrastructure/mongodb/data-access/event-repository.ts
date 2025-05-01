@@ -57,6 +57,8 @@ export class EventRepository extends BaseRepository<Event> {
         { new: true }
         );
     }
+
+    //TODO: add presave hook to calculate end date
 }
 
 // Export a singleton instance

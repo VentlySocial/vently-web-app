@@ -32,8 +32,8 @@ export class UserRepository {
     async create(userData: {
         phone_number: string;
         name: {
-        firstName: string;
-        lastName: string;
+            firstName: string;
+            lastName: string;
         };
         imageId?: string;
         communities?: mongoose.Types.ObjectId[];

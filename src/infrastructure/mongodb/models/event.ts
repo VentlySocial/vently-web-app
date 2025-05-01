@@ -1,6 +1,7 @@
-import mongoose, { Schema, Document, Model } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
 import { TicketSaleStatus } from './ticketsale';
+
 export enum EventStatus {
   DRAFT = 'draft',
   PUBLISHED = 'published',
@@ -8,15 +9,14 @@ export enum EventStatus {
 }
 
 export interface Event extends Document {
-  communityId: mongoose.Types.ObjectId
+  community_id: mongoose.Types.ObjectId;
   name: string;
-  imageId: string;
+  image_id: string;
   description: string;
   event_times: {
     //Date object will include day and time
-    date: Date;
-    //Duration in seconds
-    duration: number;
+    start_date: Date;
+    end_date: Date;
     timezone: string;
   };
   status: EventStatus;
@@ -57,14 +57,8 @@ export interface Event extends Document {
   }[];
 }
 
-interface EventModel extends Model<Event> {
-  findUpcomingEvents(): Promise<Event[]>;
-  findPastEvents(): Promise<Event[]>;
-  findDraftEvents(): Promise<Event[]>;
-}
-
 const eventSchema = new Schema<Event>({
-  communityId: {
+  community_id: {
     type: mongoose.Schema.Types.ObjectId,
     required: true,
     ref: 'Community',
@@ -72,21 +66,21 @@ const eventSchema = new Schema<Event>({
   name: { 
     type: String,
     required: true,
-    minlength: 1,
-    maxlength: 50,
+    min_length: 1,
+    max_length: 50,
   },
-  imageId: {
+  image_id: {
     type: String,
     required: false,
   },
   description: {
     type: String,
     required: true,
-    minlength: 1,
-    maxlength: 500,
+    min_length: 1,
+    max_length: 500,
   },
   event_times: {
-    date: {
+    start_date: {
       type: Date,
       required: true,
     },
@@ -213,36 +207,13 @@ const eventSchema = new Schema<Event>({
 });
 
 // Add indexes
-eventSchema.index({ startDate: 1, endDate: 1 });
-eventSchema.index({ 'location.city': 1, 'location.state': 1 });
-eventSchema.index({ category: 1 });
-eventSchema.index({ tags: 1 });
-
-// Add instance methods
-eventSchema.methods.isUpcoming = function(): boolean {
-  return this.startDate > Date.now();
-};
-
-// Add static methods
-eventSchema.statics.findUpcomingEvents = function() {
-  return this.find({
-    startDate: { $gt: Date.now() },
-    status: EventStatus.PUBLISHED,
-  }).sort({ startDate: 1 });
-};
-
-eventSchema.statics.findPastEvents = function() {
-  return this.find({
-    startDate: { $lt: Date.now() },
-    status: EventStatus.PUBLISHED,
-  }).sort({ startDate: -1 });
-};
-
-eventSchema.statics.findDraftEvents = function() {
-  return this.find({
-    status: EventStatus.DRAFT,
-  });
-};
+//Will need to get all events for a community and then filter by status, then filter by end date and sort by start date
+eventSchema.index({ 
+  community_id: 1, 
+  status: 1, 
+  'event_times.end_date': -1,
+  'event_times.start_date': 1 
+});
 
 // Create and export the model
-export const Event = createModel<Event, EventModel>('Event', eventSchema); 
+export const Event = createModel<Event, mongoose.Model<Event>>('Event', eventSchema); 
