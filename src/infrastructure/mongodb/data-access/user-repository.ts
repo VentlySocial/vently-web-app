@@ -10,6 +10,24 @@ export class UserRepository {
         await connectToDatabase();
     }
 
+        /**
+     * Create a new user
+     */
+        async create(userData: {
+            phone_number: string;
+            name: {
+                firstName: string;
+                lastName: string;
+            };
+            imageId?: string;
+            communities?: mongoose.Types.ObjectId[];
+        }): Promise<User> {
+            await this.ensureConnection();
+            const user = new User(userData);
+            return user.save();
+        }
+    
+
     /**
      * Find a user by their ID
      */
@@ -27,28 +45,11 @@ export class UserRepository {
     }
 
     /**
-     * Create a new user
-     */
-    async create(userData: {
-        phone_number: string;
-        name: {
-            firstName: string;
-            lastName: string;
-        };
-        imageId?: string;
-        communities?: mongoose.Types.ObjectId[];
-    }): Promise<User> {
-        await this.ensureConnection();
-        const user = new User(userData);
-        return user.save();
-    }
-
-    /**
      * Update a user by ID
      */
     async updateById(
         id: string,
-        updateData: Partial<Omit<User, 'id' | '_id' | 'date_created'>>
+        updateData: Partial<User>
     ): Promise<User | null> {
         await this.ensureConnection();
         return User.findByIdAndUpdate(id, updateData, { new: true });
@@ -87,12 +88,19 @@ export class UserRepository {
     }
 
     /**
-     * Find users by community ID
+     * Update a user's image ID
+     * Doubles to remove or update image ID
      */
-    async findByCommunity(communityId: mongoose.Types.ObjectId): Promise<User[]> {
+    async updateImageId(userId: string, imageId?: string): Promise<User | null> {
         await this.ensureConnection();
-        return User.find({ communities: communityId });
+        return User.findByIdAndUpdate(
+            userId,
+            { image_id: imageId || null },
+            { new: true }
+        );
     }
+    
+
 }
 
 // Export a singleton instance

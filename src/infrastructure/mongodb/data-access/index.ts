@@ -31,12 +31,6 @@
  *    - Implement `ensureConnection()`, pure persistence methods, and error mapping.
  *    - Update this `index.ts` so it exports your new repository.
  *
- * 8. Testing:
- *    - Write unit & integration tests covering:
- *       • successful operations
- *       • not-found (`null`) cases
- *       • DB errors (e.g. duplicate key)
- *
  * Layered architecture reminder:
  *   • Data-Access Layer → raw persistence
  *   • Service Layer     → domain/business logic & error semantics
