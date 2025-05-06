@@ -13,7 +13,7 @@ export interface  TicketSale extends Document {
   ticket_tier_id: string;
   purchase_info: {
     stripe_id: string;
-    purchase_date: Date;
+    purchase_date: number;
   }
   //in cents
   price: number;
@@ -41,8 +41,9 @@ const ticketSaleSchema = new Schema<TicketSale>({
       required: true,
     },
     purchase_date: {
-      type: Date,
+      type: Number,
       required: true,
+      default: Date.now(),
     },
   },
   price: {
@@ -60,8 +61,10 @@ const ticketSaleSchema = new Schema<TicketSale>({
 });
 
 // Add indexes
-ticketSaleSchema.index({ event_id: -1, status: 1 });
-ticketSaleSchema.index({ contact_id: 1 });
+// Sort by the Event ID and contact
+ticketSaleSchema.index({ event_id: -1, ticket_tier_id: 1, contact_id: 1 });
+// Sort by the event ID and by status
+ticketSaleSchema.index({ event_id: 1, status: 1 });
 
 // Create and export the model
 export const TicketSale = createModel<TicketSale, mongoose.Model<TicketSale>>('TicketSale', ticketSaleSchema); 

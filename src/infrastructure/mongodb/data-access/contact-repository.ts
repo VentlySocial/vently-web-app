@@ -7,16 +7,11 @@ export class ContactRepository extends BaseRepository<Contact> {
         super(Contact);
     }
 
-    /**
-     * Find contacts by user ID
-     */
-    async findByUserId(userId: mongoose.Types.ObjectId): Promise<Contact[]> {
-        await this.ensureConnection();
-        return this.model.find({ user: userId });
-    }
-
+    //READ OPERATIONS
     /**
      * Find contacts by phone number
+     * @param phoneNumber - The phone number to find contacts by        
+     * @returns The contact found
      */
     async findByPhoneNumber(phoneNumber: string): Promise<Contact | null> {
         await this.ensureConnection();
@@ -25,47 +20,151 @@ export class ContactRepository extends BaseRepository<Contact> {
 
     /**
      * Find contacts by name (partial match)
+     * Results are sorted by relevance (best matches first)
+     * @param name - The name to find contacts by
+     * @returns The contacts found
      */
     async findByName(name: string): Promise<Contact[]> {
         await this.ensureConnection();
-        const regex = new RegExp(name, 'i');
-        return this.model.find({
-        $or: [
-            { 'name.firstName': { $regex: regex } },
-            { 'name.lastName': { $regex: regex } }
-        ]
-        });
+        return this.model.find(
+            { $text: { $search: name } },
+            { score: { $meta: "textScore" } }
+        ).sort({ score: { $meta: "textScore" } });
     }
 
     /**
      * Find contacts by community
+     * @param communityIds - The IDs of the communities to search for
+     * @param sorted - Whether to sort the results by last_active
+     * @returns The contacts found
      */
-    async findByCommunity(communityId: mongoose.Types.ObjectId): Promise<Contact[]> {
+    async findByCommunity(communityIds: mongoose.Types.ObjectId[], sorted: boolean = false): Promise<Contact[]> {
         await this.ensureConnection();
-        return this.model.find({ communities: communityId });
+        const query = { community_id: { $in: communityIds } };
+        const options = sorted ? { sort: { last_active: -1 } } : {};
+        return this.model.find(query, options);
     }
 
     /**
-     * Add a community to a contact
+     * Get all purchases for this contact
+     * @param contactId - The ID of the contact to get purchases for
+     * @returns The purchases for the contact
      */
-    async addCommunity(contactId: string, communityId: mongoose.Types.ObjectId): Promise<Contact | null> {
+    async getPurchases(contactId: string): Promise<mongoose.Types.ObjectId[]> {
+        await this.ensureConnection();
+        const contact = await this.model.findById(contactId).select('purchases');
+        return contact?.purchases || [];
+    }
+
+
+    //UPDATE OPERATIONS
+    /**
+     * Update a user's image ID
+     * Doubles to remove or update image ID 
+     * @param contactId - The ID of the contact to update
+     * @param imageURL - The new image URL
+     * @returns The updated contact
+     */
+    async updateImageURL(contactId: string, imageURL?: string): Promise<Contact | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
-        contactId,
-        { $addToSet: { communities: communityId } },
-        { new: true }
+            contactId,
+            { image_url: imageURL || null },
+            { new: true }
         );
     }
 
     /**
-     * Remove a community from a contact
+     * Update the contacts phone number
+     * @param contactId - The ID of the contact to update
+     * @param phoneNumber - The new phone number
+     * @returns The updated contact
      */
-    async removeCommunity(contactId: string, communityId: mongoose.Types.ObjectId): Promise<Contact | null> {
+    async updatePhoneNumber(contactId: string, phoneNumber: string): Promise<Contact | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
-        contactId,
-        { $pull: { communities: communityId } },
-        { new: true }
+            contactId,
+            { phone_number: phoneNumber },
+            { new: true }
+        );
+    }
+
+    /**
+     * Update the contacts name
+     */
+    async updateName(contactId: string, name: {
+        firstName: string;
+        lastName: string;
+    }): Promise<Contact | null> {
+        await this.ensureConnection();
+        return this.model.findByIdAndUpdate(
+            contactId,
+            { name: {
+                first_name: name.firstName,
+                last_name: name.lastName
+            } },
+            { new: true }
+        );
+    }
+
+    /**
+     * Update the contacts community
+     * @param contactId - The ID of the contact to update
+     * @param communityId - The new community ID
+     * @returns The updated contact
+     */
+    async updateCommunity(contactId: string, communityId: mongoose.Types.ObjectId): Promise<Contact | null> {
+        await this.ensureConnection();
+        return this.model.findByIdAndUpdate(
+            contactId,
+            { community_id: communityId },
+            { new: true }
+        );
+    }
+
+    /**
+     * Add purchases to a contact
+     * @param contactId - The ID of the contact to update
+     * @param purchaseIds - The new purchase IDs
+     * @returns The updated contact
+     */
+    async addPurchase(contactId: string, purchaseIds: mongoose.Types.ObjectId[]): Promise<Contact | null> {
+        await this.ensureConnection();
+        return this.model.findByIdAndUpdate(
+            contactId,
+            { $addToSet: { purchases: { $each: purchaseIds } } },
+            { new: true }
+        );
+    }
+
+    /**
+     * Update the contacts last active
+     * @param contactId - The ID of the contact to update
+     * @returns The updated contact
+     * - should be called anytime a contact makes an action or is logged in
+     */
+    async updateLastActive(contactId: string): Promise<Contact | null> {
+        await this.ensureConnection();
+        return this.model.findByIdAndUpdate(
+            contactId,
+            { last_active: new Date() },
+            { new: true }
+        );
+    }
+
+    //DELETE OPERATIONS
+    /**
+     * Remove a purchase from a contact
+     * @param contactId - The ID of the contact to update
+     * @param purchaseIds - The purchase IDs to remove
+     * @returns The updated contact
+     */
+    async removePurchase(contactId: string, purchaseIds: mongoose.Types.ObjectId[]): Promise<Contact | null> {
+        await this.ensureConnection();
+        return this.model.findByIdAndUpdate(
+            contactId,
+            { $pull: { purchases: { $in: purchaseIds } } },
+            { new: true }
         );
     }
 }

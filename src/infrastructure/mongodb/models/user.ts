@@ -8,9 +8,10 @@ export interface User extends Document {
     first_name: string;
     last_name: string;
   };
-  image_id: string | null;
-  date_created: Date;
-  communities?: [mongoose.Types.ObjectId];
+  image_url: string | null;
+  //Date created in milliseconds since epoch, since it is for record keeping
+  date_created: number;
+  communities: [mongoose.Types.ObjectId];
 }
 
 const userSchema = new Schema<User>({
@@ -39,15 +40,15 @@ const userSchema = new Schema<User>({
       maxlength: 20,
     }
   },
-  image_id: {
+  image_url: {
     type: String,
     required: true,
     default: null,
   },
   date_created: {
-    type: Date,
+    type: Number,
     required: true,
-    default: Date.now
+    default: Date.now()
   },
   communities: {
     type: [mongoose.Schema.Types.ObjectId],
@@ -63,6 +64,16 @@ const userSchema = new Schema<User>({
 }, {
   timestamps: true,
 });
+
+// Add index on communities array
+userSchema.index({ communities: 1 });
+
+// Add text index for name fields
+userSchema.index({ 
+    'name.first_name': 'text',
+    'name.last_name': 'text'
+});
+
 
 // Create and export the model
 // Using type assertion to properly type the model with both instance and static methods

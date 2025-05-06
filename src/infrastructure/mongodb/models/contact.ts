@@ -7,9 +7,10 @@ export interface Contact extends Document {
         first_name: string;
         last_name: string;
     };
-    image_id: string | null;
+    image_url: string | null;
     community_id: mongoose.Types.ObjectId;
-    date_created: Date;
+    //Date created in milliseconds since epoch, since it is for record keeping
+    date_created: number;
     last_active: Date;
     purchases: mongoose.Types.ObjectId[];
     //The source of the contact, e.g. "website", "email", "phone", "social media", etc.
@@ -43,7 +44,7 @@ const contactSchema = new Schema<Contact>({
             maxlength: 20,
         },
     },  
-    image_id: {
+    image_url: {
         type: String,
         required: true,
         default: null,
@@ -54,9 +55,9 @@ const contactSchema = new Schema<Contact>({
         ref: 'Community',
     },
     date_created: {
-        type: Date,
+        type: Number,
         required: true,
-        default: new Date(),
+        default: Date.now(),
     },
     last_active: {
         type: Date,

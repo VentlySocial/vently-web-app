@@ -8,7 +8,7 @@ export enum DomainType {
 
 export interface Community extends Document {
     name: string;
-    imageId: string;
+    image_url: string | null;
     //TODO: add back after MVP
     // arr_range: string;
     // size: number;
@@ -35,7 +35,8 @@ export interface Community extends Document {
         //     id: string;
         // };
     };
-    date_created: Date;
+    //Date created in milliseconds since epoch, since it is for record keeping
+    date_created: number;
     admins: [mongoose.Types.ObjectId];
 }
 
@@ -46,9 +47,10 @@ const communitySchema = new Schema<Community>({
         minlength: 1,
         maxlength: 50,
     },
-    imageId: {
+    image_url: {
         type: String,
-        required: false,
+        required: true,
+        default: null,
     },
     owner: {
         type: mongoose.Schema.Types.ObjectId,
@@ -99,9 +101,9 @@ const communitySchema = new Schema<Community>({
         // },
     },
     date_created: {
-        type: Date,
+        type: Number,
         required: true,
-        default: Date.now,
+        default: Date.now(),
     },
     admins: {
         type: [mongoose.Schema.Types.ObjectId],
@@ -116,6 +118,15 @@ const communitySchema = new Schema<Community>({
     },
 }, { timestamps: true });
 
+// Add text index for name field
+communitySchema.index({ name: 'text' });
+
 //We might want to add index for owner in the future
+// communitySchema.index({ owner: 1 });
+
+//Potentially add index for location
+// db.restaurants.createIndex({ location: "2dsphere" })
+// db.neighborhoods.createIndex({ geometry: "2dsphere" })
+
 
 export const Community = createModel<Community, mongoose.Model<Community>>('Community', communitySchema);
