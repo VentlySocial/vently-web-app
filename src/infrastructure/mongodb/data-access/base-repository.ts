@@ -4,6 +4,10 @@ import { connectToDatabase } from '../mongo-db-connection';
 export class BaseRepository<T extends Document> {
     protected model: Model<T>;
     
+    /**
+     * Constructor for the BaseRepository class
+     * @param model - The model to use for the repository
+     */
     constructor(model: Model<T>) {
         this.model = model;
     }
@@ -16,15 +20,31 @@ export class BaseRepository<T extends Document> {
     }
 
     /**
-     * Find a document by ID
+     * Create a new document
+     * @param data - The data to create the document with
+     * @returns The created document
      */
-    async findById(id: string): Promise<T | null> {
+    async create(data: Partial<T>): Promise<T> {
+        await this.ensureConnection();
+        const document = new this.model(data);
+        return document.save();
+    }
+
+    /**
+     * Find a document by ID
+     * @param id - The ID of the document to find
+     * @returns The document found
+     */
+    async findById(id: mongoose.Types.ObjectId): Promise<T | null> {
         await this.ensureConnection();
         return this.model.findById(id);
     }
 
     /**
      * Find documents by a query
+     * @param query - The query to find the documents with
+     * @param options - The options to find the documents with
+     * @returns The documents found
      */
     async find(query: any = {}, options: any = {}): Promise<T[]> {
         await this.ensureConnection();
@@ -34,6 +54,8 @@ export class BaseRepository<T extends Document> {
 
     /**
      * Find a single document by query
+     * @param query - The query to find the document with
+     * @returns The document found
      */
     async findOne(query: any): Promise<T | null> {
         await this.ensureConnection();
@@ -41,32 +63,30 @@ export class BaseRepository<T extends Document> {
     }
 
     /**
-     * Create a new document
-     */
-    async create(data: Partial<T>): Promise<T> {
-        await this.ensureConnection();
-        const document = new this.model(data);
-        return document.save();
-    }
-
-    /**
      * Update a document by ID
+     * @param id - The ID of the document to update
+     * @param updateData - The data to update the document with
+     * @returns The updated document
      */
-    async updateById(id: string, updateData: Partial<T>): Promise<T | null> {
+    async updateById(id: mongoose.Types.ObjectId, updateData: Partial<T>): Promise<T | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(id, updateData, { new: true });
     }
 
     /**
      * Delete a document by ID
+     * @param id - The ID of the document to delete
+     * @returns The deleted document
      */
-    async deleteById(id: string): Promise<T | null> {
+    async deleteById(id: mongoose.Types.ObjectId): Promise<T | null> {
         await this.ensureConnection();
         return this.model.findByIdAndDelete(id);
     }
 
     /**
      * Count documents matching a query
+     * @param query - The query to count the documents with
+     * @returns The number of documents matching the query
      */
     async count(query: any = {}): Promise<number> {
         await this.ensureConnection();

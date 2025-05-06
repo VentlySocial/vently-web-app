@@ -1,106 +1,136 @@
 import mongoose from 'mongoose';
 import { User } from '../models/user';
-import { connectToDatabase } from '../mongo-db-connection';
+import { BaseRepository } from './base-repository';
 
-export class UserRepository {
-    /**
-     * Ensures database connection before performing operations
-     */
-    private async ensureConnection(): Promise<void> {
-        await connectToDatabase();
+export class UserRepository extends BaseRepository<User> {
+    constructor() {
+        super(User);
     }
 
-        /**
-     * Create a new user
-     */
-        async create(userData: {
-            phone_number: string;
-            name: {
-                firstName: string;
-                lastName: string;
-            };
-            imageId?: string;
-            communities?: mongoose.Types.ObjectId[];
-        }): Promise<User> {
-            await this.ensureConnection();
-            const user = new User(userData);
-            return user.save();
-        }
-    
-
-    /**
-     * Find a user by their ID
-     */
-    async findById(id: string): Promise<User | null> {
-        await this.ensureConnection();
-        return User.findById(id);
-    }
-
+    //READ OPERATIONS
     /**
      * Find a user by phone number
+     * @param phoneNumber - The phone number of the user to find
+     * @returns The user found
      */
     async findByPhoneNumber(phoneNumber: string): Promise<User | null> {
         await this.ensureConnection();
-        return User.findOne({phone_number: phoneNumber});
+        return this.model.findOne({phone_number: phoneNumber});
+    }
+
+
+    /**
+     * Find users by name (partial match)
+     * @param name - The name of the user to find
+     *  -note that name is a full string, not first and last, mongodb covers partial matches automatically
+     * @returns The users found
+     */
+    async findByName(name: string): Promise<User[]> {
+        await this.ensureConnection();
+        return this.model.find(
+            { $text: { $search: name } },
+            { score: { $meta: "textScore" } }
+        ).sort({ score: { $meta: "textScore" } });
+    }
+
+    
+    /**
+     * Find all users in a community
+     * @param communityId - The ID of the community to find users in
+     * @returns The users found
+     */
+    async findByCommunity(communityId: string): Promise<User[]> {
+        await this.ensureConnection();
+        return this.model.find({communities: communityId});
+    }
+
+    //UPDATE OPERATIONS
+    /**
+     * Update a user's image URL
+     * Doubles to remove or update image URL
+     * @param userId - The ID of the user to update
+     * @param imageURL - The new image URL
+     * @returns The updated user
+     */
+    async updateImageURL(userId: string, imageURL?: string): Promise<User | null> {
+        await this.ensureConnection();
+        return this.model.findByIdAndUpdate(
+            userId,
+            { image_url: imageURL || null },
+            { new: true }
+        );
+    }
+    
+    /**
+     * Update a user's name
+     * @param userId - The ID of the user to update
+     * @param name - The new name
+     * @returns The updated user
+     */
+    async updateName(userId: string, name: {
+        firstName: string;
+        lastName: string;
+    }): Promise<User | null> {
+        await this.ensureConnection();
+        return this.model.findByIdAndUpdate(
+            userId, 
+            { 
+                name: {
+                    first_name: name.firstName,
+                    last_name: name.lastName
+                }
+            }, 
+            { new: true }
+        );
     }
 
     /**
-     * Update a user by ID
+     * Update a user's phone number
+     * @param userId - The ID of the user to update
+     * @param phoneNumber - The new phone number
+     * @returns The updated user
      */
-    async updateById(
-        id: string,
-        updateData: Partial<User>
-    ): Promise<User | null> {
+    async updatePhoneNumber(userId: string, phoneNumber: string): Promise<User | null> {
         await this.ensureConnection();
-        return User.findByIdAndUpdate(id, updateData, { new: true });
-    }
-
-    /**
-     * Delete a user by ID
-     */
-    async deleteById(id: string): Promise<User | null> {
-        await this.ensureConnection();
-        return User.findByIdAndDelete(id);
+        return this.model.findByIdAndUpdate(
+            userId, 
+            { phone_number: phoneNumber }, 
+            { new: true }
+        );
     }
 
     /**
      * Add a community to a user
+     * @param userId - The ID of the user to update
+     * @param communityId - The ID of the community to add
+     * @returns The updated user
+     * -should be called in tandem with CommunityRepository.addAdmin
      */
     async addCommunity(userId: string, communityId: mongoose.Types.ObjectId): Promise<User | null> {
         await this.ensureConnection();
-        return User.findByIdAndUpdate(
+        return this.model.findByIdAndUpdate(
             userId,
             { $addToSet: { communities: communityId } },
             { new: true }
         );
     }
 
+    //DELETE OPERATIONS
     /**
      * Remove a community from a user
+     * @param userId - The ID of the user to update
+     * @param communityId - The ID of the community to remove
+     * @returns The updated user
+     * -should be called in tandem with CommunityRepository.removeAdmin
      */
     async removeCommunity(userId: string, communityId: mongoose.Types.ObjectId): Promise<User | null> {
         await this.ensureConnection();
-        return User.findByIdAndUpdate(
+        return this.model.findByIdAndUpdate(
             userId,
             { $pull: { communities: communityId } },
             { new: true }
         );
     }
-
-    /**
-     * Update a user's image ID
-     * Doubles to remove or update image ID
-     */
-    async updateImageId(userId: string, imageId?: string): Promise<User | null> {
-        await this.ensureConnection();
-        return User.findByIdAndUpdate(
-            userId,
-            { image_id: imageId || null },
-            { new: true }
-        );
-    }
-    
-
 }
 
 // Export a singleton instance

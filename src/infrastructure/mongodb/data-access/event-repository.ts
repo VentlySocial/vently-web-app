@@ -9,6 +9,8 @@ export class EventRepository extends BaseRepository<Event> {
 
     /**
      * Find events by community
+     * @param communityId - The ID of the community to find events by
+     * @returns The events found
      */
     async findByCommunity(communityId: mongoose.Types.ObjectId): Promise<Event[]> {
         await this.ensureConnection();
@@ -17,6 +19,8 @@ export class EventRepository extends BaseRepository<Event> {
 
     /**
      * Find events by creator
+     * @param creatorId - The ID of the creator to find events by
+     * @returns The events found
      */
     async findByCreator(creatorId: mongoose.Types.ObjectId): Promise<Event[]> {
         await this.ensureConnection();
@@ -25,6 +29,8 @@ export class EventRepository extends BaseRepository<Event> {
 
     /**
      * Find upcoming events
+     * @param limit - The number of events to return
+     * @returns The events found
      */
     async findUpcoming(limit: number = 10): Promise<Event[]> {
         await this.ensureConnection();
@@ -36,6 +42,9 @@ export class EventRepository extends BaseRepository<Event> {
 
     /**
      * Add an attendee to an event
+     * @param eventId - The ID of the event to add the attendee to
+     * @param userId - The ID of the user to add to the event
+     * @returns The updated event
      */
     async addAttendee(eventId: string, userId: mongoose.Types.ObjectId): Promise<Event | null> {
         await this.ensureConnection();
