@@ -68,7 +68,7 @@ export class TicketSaleRepository extends BaseRepository<TicketSale> {
     /**
      * Find ticket sales by status
      */
-    async findByStatus(status: string): Promise<TicketSale[]> {
+    async findByStatus(status: TicketSaleStatus): Promise<TicketSale[]> {
         await this.ensureConnection();
         return this.model.find({ status });
     }
