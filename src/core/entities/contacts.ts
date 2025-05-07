@@ -13,5 +13,5 @@ export interface Contact {
     last_active: Date;
     purchases: mongoose.Types.ObjectId[];
     //REAME: not sure what source is
-    source: string;
+    // source: string;
 }

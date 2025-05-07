@@ -1,6 +1,13 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
 
+export enum ContactStatus {
+    UNKNOWN = 'unknown',
+    ACTIVE = 'active',
+    PENDING = 'pending',
+    DELETED = 'deleted',
+}
+
 export interface Contact extends Document {
     phone_number: string;
     name: {
@@ -16,6 +23,8 @@ export interface Contact extends Document {
     //The source of the contact, e.g. "website", "email", "phone", "social media", etc.
     //add back later or just add data to a spreadsheet for Gargi/Nick
     // source: string;
+    active: boolean;
+    status: ContactStatus;
 }
 
 const contactSchema = new Schema<Contact>({
@@ -70,7 +79,12 @@ const contactSchema = new Schema<Contact>({
         type: [mongoose.Schema.Types.ObjectId],
         required: false,
         ref: 'TicketSale',
-    }
+    },
+    status: {
+        type: String,
+        enum: ContactStatus,
+        default: ContactStatus.UNKNOWN,
+    },
 }, {
     timestamps: true,
 });

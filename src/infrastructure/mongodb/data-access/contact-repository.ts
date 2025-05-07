@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Contact } from '../models/contact';
+import { Contact, ContactStatus } from '../models/contact';
 import { BaseRepository } from './base-repository';
 
 export class ContactRepository extends BaseRepository<Contact> {
@@ -152,6 +152,20 @@ export class ContactRepository extends BaseRepository<Contact> {
         );
     }
 
+    /**
+     * Update the contacts status
+     * @param contactId - The ID of the contact to update
+     * @param status - The new status
+     * @returns The updated contact
+     */
+    async updateStatus(contactId: string, status: ContactStatus): Promise<Contact | null> {
+        await this.ensureConnection();
+        return this.model.findByIdAndUpdate(
+            contactId,
+            { status: status },
+            { new: true }
+        );
+    }
     //DELETE OPERATIONS
     /**
      * Remove a purchase from a contact
