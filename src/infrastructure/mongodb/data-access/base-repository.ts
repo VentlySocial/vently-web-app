@@ -41,6 +41,10 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
     }
 
     /**
+     * Find multiple documents by ID
+     */
+
+    /**
      * Find documents by a query
      * @param query - The query to find the documents with
      * @param options - The options to find the documents with

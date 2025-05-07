@@ -95,7 +95,7 @@ const communitySchema = new Schema<Community>({
     date_created: {
         type: Number,
         required: true,
-        default: Date.now(),
+        default: () => Date.now(),
     },
     admins: {
         type: [mongoose.Schema.Types.ObjectId],

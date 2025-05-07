@@ -19,12 +19,6 @@ const userSchema = new Schema<User>({
     type: String,
     required: true,
     unique: true,
-    validate: {
-      validator: function(v: string) {
-        return /^(\+1)?[- ]?(\d{3})[- ]?(\d{3})[- ]?(\d{4})$/.test(v);
-      },
-      message: props => `${props.value} is not a valid US phone number. Please use XXX-XXX-XXXX format.`
-    }
   },
   name: {
     first_name: { 
@@ -48,7 +42,7 @@ const userSchema = new Schema<User>({
   date_created: {
     type: Number,
     required: true,
-    default: Date.now()
+    default: () => Date.now()
   },
   communities: {
     type: [mongoose.Schema.Types.ObjectId],
