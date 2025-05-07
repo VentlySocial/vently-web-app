@@ -1,8 +1,8 @@
 import mongoose from 'mongoose';
-import { Contact, ContactStatus } from '../models/contact';
+import { Contact, ContactStatus, UpdateContact } from '../models/contact';
 import { BaseRepository } from './base-repository';
 
-export class ContactRepository extends BaseRepository<Contact> {
+export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
     constructor() {
         super(Contact);
     }

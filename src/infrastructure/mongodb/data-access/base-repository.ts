@@ -1,14 +1,14 @@
 import mongoose, { Document, Model } from 'mongoose';
 import { connectToDatabase } from '../mongo-db-connection';
 
-export class BaseRepository<T extends Document> {
-    protected model: Model<T>;
-    
+export abstract class BaseRepository<T extends mongoose.Document, U extends Partial<T>> {
+    protected model: mongoose.Model<T>;
+
     /**
      * Constructor for the BaseRepository class
      * @param model - The model to use for the repository
      */
-    constructor(model: Model<T>) {
+    constructor(model: mongoose.Model<T>) {
         this.model = model;
     }
     
@@ -68,9 +68,9 @@ export class BaseRepository<T extends Document> {
      * @param updateData - The data to update the document with
      * @returns The updated document
      */
-    async updateById(id: mongoose.Types.ObjectId, updateData: Partial<T>): Promise<T | null> {
+    async updateById(id: mongoose.Types.ObjectId, updateData: Partial<U>): Promise<T | null> {
         await this.ensureConnection();
-        return this.model.findByIdAndUpdate(id, updateData, { new: true });
+        return this.model.findByIdAndUpdate(id, updateData as Partial<T>, { new: true });
     }
 
     /**

@@ -79,3 +79,5 @@ userSchema.index({
 // Using type assertion to properly type the model with both instance and static methods
 // Change to insantiated mongoose.Model<User> if any methods are added to the model
 export const User = createModel<User, mongoose.Model<User>>('User', userSchema); 
+
+export type UpdateUser = Partial<Omit<User, '_id' | 'date_created'>>

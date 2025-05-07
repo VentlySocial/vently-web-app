@@ -14,5 +14,3 @@ export interface UserEntity {
 }
 
 export type CleanUser = VentlyObservable<UserEntity>
-
-export type UpdateUser = Omit<UserEntity, 'id' | 'date_created'>;

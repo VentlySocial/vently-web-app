@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
-import { TicketSale } from '../models/ticketsale';
+import { TicketSale, UpdateTicketSale } from '../models/ticketsale';
 import { BaseRepository } from './base-repository';
 import { TicketSaleStatus } from '../models/ticketsale';
 
-export class TicketSaleRepository extends BaseRepository<TicketSale> {
+export class TicketSaleRepository extends BaseRepository<TicketSale, UpdateTicketSale> {
     constructor() {
         super(TicketSale);
     }

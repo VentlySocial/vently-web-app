@@ -1,8 +1,8 @@
 import mongoose from 'mongoose';
-import { User } from '../models/user';
+import { User, UpdateUser } from '../models/user';
 import { BaseRepository } from './base-repository';
 
-export class UserRepository extends BaseRepository<User> {
+export class UserRepository extends BaseRepository<User, UpdateUser> {
     constructor() {
         super(User);
     }
