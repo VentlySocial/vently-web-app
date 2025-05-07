@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { VentlyObservable } from './base';
 import { ContactStatus } from '@/infrastructure/mongodb/models/contact';
+
 export interface ContactEntity {
     id: string;
     phone_number: string;

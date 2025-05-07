@@ -1,10 +1,10 @@
 import mongoose from 'mongoose';
-import { Event, EventStatus } from '../models/event';
+import { Event, EventStatus, UpdateEvent } from '../models/event';
 import { BaseRepository } from './base-repository';
 import { TicketTier } from '../models/sub-models/ticket-tier';
 import { Sale } from '../models/sub-models/sale';
 
-export class EventRepository extends BaseRepository<Event> {
+export class EventRepository extends BaseRepository<Event, UpdateEvent> {
     constructor() {
         super(Event);
     }

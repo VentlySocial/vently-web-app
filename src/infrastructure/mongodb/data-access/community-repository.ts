@@ -1,12 +1,12 @@
 import mongoose from 'mongoose';
-import { Community } from '../models/community';
+import { Community, UpdateCommunity } from '../models/community';
 import { BaseRepository } from './base-repository';
 import { User } from '../models/user';
 import { Location } from '../models/sub-models/location';
 
 
 
-export class CommunityRepository extends BaseRepository<Community> {
+export class CommunityRepository extends BaseRepository<Community, UpdateCommunity> {
     constructor() {
         super(Community);
     }

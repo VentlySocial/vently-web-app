@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
-
+import { Location } from './sub-models/location';
 export enum DomainType {
     UNKNOWN = 'unknown',
     SUBDOMAIN = 'subdomain',
@@ -16,16 +16,7 @@ export interface Community extends Document {
     owner: mongoose.Types.ObjectId;
     //TODO: add back after MVP
     // category: string;
-    location: {
-        address: string;
-        city: string;
-        state: string;
-        zip_code: string;
-        coordinates: {
-            latitude: number;
-            longitude: number;
-        };
-    };
+    location: Location;
     domain: {
         domain: string;
         domain_type: DomainType;
@@ -131,3 +122,5 @@ communitySchema.index({ name: 'text' });
 
 
 export const Community = createModel<Community, mongoose.Model<Community>>('Community', communitySchema);
+
+export type UpdateCommunity = Partial<Omit<Community, '_id' | 'date_created'>>
