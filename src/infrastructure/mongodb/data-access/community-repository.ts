@@ -106,12 +106,12 @@ export class CommunityRepository extends BaseRepository<Community, UpdateCommuni
      */
     async addAdmin(communityId: mongoose.Types.ObjectId, adminId: mongoose.Types.ObjectId): Promise<Community | null> {
         await this.ensureConnection();
-            return this.model.findByIdAndUpdate(
-                communityId,
-                { $addToSet: { admins: adminId } },
-                { new: true }
-            );
-        }
+        return this.model.findByIdAndUpdate(
+            communityId,
+            { $addToSet: { admins: adminId } },
+            { new: true }
+        );
+    }
     
 
     //DELETE OPERATIONS

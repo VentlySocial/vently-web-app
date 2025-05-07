@@ -1,6 +1,5 @@
 import { LRUCache } from 'lru-cache';
 import { userRepository } from '../mongodb/data-access/user-repository';
-import mongoose from 'mongoose';
 import { User, UpdateUser } from '@/infrastructure/mongodb/models/user';
 import { toMongooseId } from '../util.ts/mongooseId';
 import { normalizePhoneNumber } from '../util.ts/phoneNumber';
@@ -9,6 +8,8 @@ export class UserService {
     /**
      * Cache for users
      * functions should be called within methods anytime a user is updated or retrieved
+     * README: cache should be updated anytime a user is updated, made, retrieved from db
+     * cache can be read from anytime we just want to read data
      */
     private userCache = new LRUCache<string, User>({
         max: 100000
@@ -34,15 +35,43 @@ export class UserService {
         this.userCache.delete(userId);
     }
 
+    /**
+     * Create a user
+     * @param user - The user to create
+     * @returns The created user
+     * TODO: ask brian if we should be limiting the fields that can be created, ex not allow a date_created field
+     */
+    async createUser(user: User) {
+        user.phone_number = normalizePhoneNumber(user.phone_number);
+        return userRepository.create(user);
+    }
 
     /**
      * Get user profile
      * @param userId - The id of the user to get
      * @returns The user profile
+     * TODO: ask brian if we should update cache in instances like this
      */
-
-    async getUserProfile(userId: string) {
+    async getUserById(userId: string) {
         return userRepository.findById(toMongooseId(userId));
+    }
+
+    /**
+     * Get users by IDs
+     * @param userIds - The IDs of the users to get
+     * @returns The users found
+     */
+    async getUsersByIds(userIds: string[]) {
+        return userRepository.findByIds(userIds.map(toMongooseId));
+    }
+
+    /**
+     * Get user by name
+     * @param name - The name of the user to get
+     * @returns The user profile
+     */
+    async getUserByName(name: string) {
+        return userRepository.findByName(name);
     }
 
     /**
@@ -63,7 +92,7 @@ export class UserService {
      */
     public async updateUser(userId: string, updateData: UpdateUser) {
 
-        const updatedUser = await userRepository.updateById(new mongoose.Types.ObjectId(userId), updateData);
+        const updatedUser = await userRepository.updateById(toMongooseId(userId), updateData);
 
         if (!updatedUser) {
             throw new Error('User not found');
@@ -80,7 +109,12 @@ export class UserService {
      * @returns The updated user
      */
     public async updateUserPhoneNumber(userId: string, phoneNumber: string) {
-        return userRepository.updatePhoneNumber(userId, normalizePhoneNumber(phoneNumber));
+        const updatedUser = await userRepository.updatePhoneNumber(toMongooseId(userId), normalizePhoneNumber(phoneNumber));
+        if (!updatedUser) {
+            throw new Error('User not found');
+        }
+        this.updateUserInCache(userId, updatedUser);
+        return updatedUser;
     }
 
     /**
@@ -93,7 +127,12 @@ export class UserService {
         firstName: string;
         lastName: string;
     }) {
-        return userRepository.updateName(userId, name);
+        const updatedUser = await userRepository.updateName(toMongooseId(userId), name);
+        if (!updatedUser) {
+            throw new Error('User not found');
+        }
+        this.updateUserInCache(userId, updatedUser);
+        return updatedUser;
     }
 
     /**
@@ -103,9 +142,30 @@ export class UserService {
      * @returns The updated user
      */
     public async updateUserImage(userId: string, imageURL?: string) {
-        return userRepository.updateImageURL(userId, imageURL);
+        const updatedUser = await userRepository.updateImageURL(toMongooseId(userId), imageURL);
+        if (!updatedUser) {
+            throw new Error('User not found');
+        }
+        this.updateUserInCache(userId, updatedUser);
+        return updatedUser;
     }
     
+
+    /**
+     * Add user to community    
+     * @param userId - The id of the user to add
+     * @param communityId - The id of the community to add the user to
+     * @returns The updated user
+     * TODO: add call to community service to update community's admin lis or call this function in community service
+     */
+    async addUserToCommunity(userId: string, communityId: string) {
+        const updatedUser = await userRepository.addCommunity(toMongooseId(userId), toMongooseId(communityId));
+        if (!updatedUser) {
+            throw new Error('User not found');
+        }
+        this.updateUserInCache(userId, updatedUser);
+        return updatedUser;
+    }
 
     /**
      * Add user to community
@@ -115,11 +175,26 @@ export class UserService {
      */
 
     async removeUserFromCommunity(userId: string, communityId: string) {
-        return userRepository.removeCommunity(userId, new mongoose.Types.ObjectId(communityId));
+        const updatedUser = await userRepository.removeCommunity(toMongooseId(userId), toMongooseId(communityId));
+        if (!updatedUser) {
+            throw new Error('User not found');
+        }
+        this.updateUserInCache(userId, updatedUser);
+        return updatedUser;
     }
 
+    /**
+     * Delete user
+     * @param userId - The id of the user to delete
+     * @returns The deleted user
+     */
     async deleteUser(userId: string) {
-        return userRepository.deleteById(userId);
+        const deletedUser = await userRepository.deleteById(toMongooseId(userId));
+        if (!deletedUser) {
+            throw new Error('User not found');
+        }
+        this.removeUserFromCache(userId);
+        return deletedUser;
     }
 }
 
