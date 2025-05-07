@@ -55,7 +55,7 @@ export class CommunityRepository extends BaseRepository<Community, UpdateCommuni
      * @param imageURL - The new image URL
      * @returns The updated community
      */
-    async updateImageURL(communityId: string, imageURL?: string): Promise<Community | null> {
+    async updateImageURL(communityId: mongoose.Types.ObjectId, imageURL?: string): Promise<Community | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             communityId,
@@ -70,7 +70,7 @@ export class CommunityRepository extends BaseRepository<Community, UpdateCommuni
      * @param name - The new name
      * @returns The updated community
      */
-    async updateName(communityId: string, name: string): Promise<Community | null> {
+    async updateName(communityId: mongoose.Types.ObjectId, name: string): Promise<Community | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(communityId, { name }, { new: true });
     }
@@ -81,7 +81,7 @@ export class CommunityRepository extends BaseRepository<Community, UpdateCommuni
      * @param ownerId - The new owner
      * @returns The updated community
      */
-    async updateOwner(communityId: string, ownerId: mongoose.Types.ObjectId): Promise<Community | null> {
+    async updateOwner(communityId: mongoose.Types.ObjectId, ownerId: mongoose.Types.ObjectId): Promise<Community | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(communityId, { owner: ownerId }, { new: true });
     }
@@ -92,7 +92,7 @@ export class CommunityRepository extends BaseRepository<Community, UpdateCommuni
      * @param location - The new location
      * @returns The updated community
      */
-    async updateLocation(communityId: string, location: Location): Promise<Community | null> {
+    async updateLocation(communityId: mongoose.Types.ObjectId, location: Location): Promise<Community | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(communityId, { location }, { new: true });
     }
@@ -104,7 +104,7 @@ export class CommunityRepository extends BaseRepository<Community, UpdateCommuni
      * @returns The updated community
      * -should be called in tandem with UserRepository.addCommunity
      */
-    async addAdmin(communityId: string, adminId: mongoose.Types.ObjectId): Promise<Community | null> {
+    async addAdmin(communityId: mongoose.Types.ObjectId, adminId: mongoose.Types.ObjectId): Promise<Community | null> {
         await this.ensureConnection();
             return this.model.findByIdAndUpdate(
                 communityId,
@@ -122,7 +122,7 @@ export class CommunityRepository extends BaseRepository<Community, UpdateCommuni
      * @returns The updated community
      * -should be called in tandem with UserRepository.removeCommunity
      */
-    async removeAdmin(communityId: string, adminId: mongoose.Types.ObjectId): Promise<Community | null> {
+    async removeAdmin(communityId: mongoose.Types.ObjectId, adminId: mongoose.Types.ObjectId): Promise<Community | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             communityId,
@@ -136,7 +136,7 @@ export class CommunityRepository extends BaseRepository<Community, UpdateCommuni
      * @param communityId - The ID of the community to delete
      * @returns The deleted community
      */
-    async delete(communityId: string): Promise<Community | null> {
+    async delete(communityId: mongoose.Types.ObjectId): Promise<Community | null> {
         await this.ensureConnection();
         return this.model.findByIdAndDelete(communityId);
     }

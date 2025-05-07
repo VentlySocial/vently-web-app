@@ -97,7 +97,7 @@ export class TicketSaleRepository extends BaseRepository<TicketSale, UpdateTicke
     /**
      * Update ticket sale status
      */
-    async updateStatus(ticketSaleId: string, status: TicketSaleStatus): Promise<TicketSale | null> {
+    async updateStatus(ticketSaleId: mongoose.Types.ObjectId, status: TicketSaleStatus): Promise<TicketSale | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
         ticketSaleId,
