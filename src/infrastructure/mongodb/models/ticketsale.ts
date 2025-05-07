@@ -2,7 +2,8 @@ import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
 
 export enum TicketSaleStatus {
-  VALID = 'valid',
+  UNKNOWN = 'unknown',
+  ACTIVE = 'active',
   REDEEMED = 'redeemed',
   REFUNDED = 'refunded',
 }
@@ -54,7 +55,7 @@ const ticketSaleSchema = new Schema<TicketSale>({
   status: {
     type: String,
     enum: TicketSaleStatus,
-    default: TicketSaleStatus.VALID,
+    default: TicketSaleStatus.UNKNOWN,
   },
 }, {
   timestamps: true,

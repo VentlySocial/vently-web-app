@@ -1,17 +1,20 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
 import { TicketSaleStatus } from './ticketsale';
-
+import { Location } from './sub-models/location';
+import { TicketTier } from './sub-models/ticket-tier';
+import { Sale } from './sub-models/sale';
 export enum EventStatus {
+  //if unitialized, we can default to unknown
+  UNKNOWN = 'unknown',
   DRAFT = 'draft',
   PUBLISHED = 'published',
-  CANCELLED = 'cancelled',
 }
 
 export interface Event extends Document {
   community_id: mongoose.Types.ObjectId;
   name: string;
-  image_id: string;
+  image_url: string | null;
   description: string;
   event_times: {
     //Date object will include day and time
@@ -20,41 +23,9 @@ export interface Event extends Document {
     timezone: string;
   };
   status: EventStatus;
-  location: {
-    address: string;
-    city: string;
-    state: string;
-    zip_code: string;
-    coordinates: {
-        latitude: number;
-        longitude: number;
-    };
-  };
-  ticket_tiers: {
-    id: string;
-    name: string;
-    description: string;
-    //Stored in cents, free if null
-    price: number | null;
-    //Unlimited capacity if null
-    capacity: number | null;
-    //Number of tickets remaining, null if unlimited
-    number_remaining: number | null;
-    sales_window: {
-      //Date object will include day and time
-      date: Date;
-      //Duration in seconds
-      duration: number;
-      timezone: string;
-    };
-  }[];
-  sales: {
-    ticket_sale_id: mongoose.Types.ObjectId;
-    contact_id: mongoose.Types.ObjectId;
-    name: string;
-    status: TicketSaleStatus;
-    ticket_tier_id: string;
-  }[];
+  location: Location;
+  ticket_tiers: TicketTier[];
+  sales: Sale[];
 }
 
 const eventSchema = new Schema<Event>({
@@ -69,15 +40,17 @@ const eventSchema = new Schema<Event>({
     min_length: 1,
     max_length: 50,
   },
-  image_id: {
+  image_url: {
     type: String,
-    required: false,
+    required: true,
+    default: null,
   },
   description: {
     type: String,
     required: true,
     min_length: 1,
     max_length: 500,
+    default: "",
   },
   event_times: {
     start_date: {
@@ -97,7 +70,7 @@ const eventSchema = new Schema<Event>({
     type: String,
     required: true,
     enum: EventStatus,
-    default: EventStatus.DRAFT,
+    default: EventStatus.UNKNOWN,
   },
   location: {
     address: {
@@ -127,7 +100,8 @@ const eventSchema = new Schema<Event>({
       },
     },
   },
-  ticket_tiers:[{
+  ticket_tiers: {
+    type: [{
       id: {
         type: String,
         required: true,
@@ -177,31 +151,33 @@ const eventSchema = new Schema<Event>({
         },
       },
     }],
-    sales: [{
-      ticket_sale_id: {
-        type: mongoose.Schema.Types.ObjectId,
-        required: true,
-        ref: 'TicketSale',
-      },
-      contact_id: {
-        type: mongoose.Schema.Types.ObjectId,
-        required: true,
-        ref: 'Contact',
-      },
-      name: {
-        type: String,
-        required: true,
-      },
-      status: {
-        type: String,
-        required: true,
-        enum: TicketSaleStatus,
-      },
-      ticket_tier_id: {
-        type: String,
-        required: true,
-      },
-    }],
+    default: []
+  },
+  sales: [{
+    ticket_sale_id: {
+      type: mongoose.Schema.Types.ObjectId,
+      required: true,
+      ref: 'TicketSale',
+    },
+    contact_id: {
+      type: mongoose.Schema.Types.ObjectId,
+      required: true,
+      ref: 'Contact',
+    },
+    name: {
+      type: String,
+      required: true,
+    },
+    status: {
+      type: String,
+      required: true,
+      enum: TicketSaleStatus,
+    },
+    ticket_tier_id: {
+      type: String,
+      required: true,
+    },
+  }],
 }, {
   timestamps: true,
 });

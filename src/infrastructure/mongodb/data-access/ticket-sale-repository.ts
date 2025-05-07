@@ -9,14 +9,30 @@ export class TicketSaleRepository extends BaseRepository<TicketSale> {
     }
 
     //READ OPERATIONS
+
+    /**
+     * Find many ticket Sales by ID
+     * @param ids - The IDs of the ticket sales to find
+     * @param sortedByEventId - Whether to sort the ticket sales by event ID
+     * @returns The ticket sales found
+     */
+    async findManyById(ids: mongoose.Types.ObjectId[], sortedByEventId: boolean = false): Promise<TicketSale[]> {
+        await this.ensureConnection();
+        const query = { _id: { $in: ids } };
+        const options = sortedByEventId ? { sort: { event_id: 1 } } : { };
+        return this.model.find(query, options);
+    }
+
     /**
      * Find ticket sales by contact ID (purchaser)
      * @param contactId - The ID of the contact to find ticket sales by
      * @returns The ticket sales found
      */
-    async findByContact(contactId: mongoose.Types.ObjectId): Promise<TicketSale[]> {
+    async findByContact(contactId: mongoose.Types.ObjectId, sortedByEventId: boolean = false): Promise<TicketSale[]> {
         await this.ensureConnection();
-        return this.model.find({ contact_id: contactId });
+        const query = { contact_id: contactId };
+        const options = sortedByEventId ? { sort: { event_id: 1 } } : { };
+        return this.model.find(query, options);
     }
 
     /**
@@ -24,9 +40,25 @@ export class TicketSaleRepository extends BaseRepository<TicketSale> {
      * @param eventId - The ID of the event to find ticket sales by
      * @returns The ticket sales found
      */
-    async findByEvent(eventId: mongoose.Types.ObjectId): Promise<TicketSale[]> {
+    async findByEvent(eventId: mongoose.Types.ObjectId, sortedByStatus: boolean = false): Promise<TicketSale[]> {
         await this.ensureConnection();
-        return this.model.find({ event_id: eventId });
+        const query = { event_id: eventId };
+        const options = sortedByStatus ? { sort: { status: 1 } } : { };
+        return this.model.find(query, options);
+    }
+
+    /**
+     * Get ticket count by event
+     * @param eventId - The ID of the event to find ticket sales by
+     * @param status - The status of the ticket sales count up
+     * @returns The ticket count for the event
+     */
+    async getTicketCountByEvent(eventId: mongoose.Types.ObjectId, status?: TicketSaleStatus): Promise<number> {
+        await this.ensureConnection();
+        if (status) {
+            return this.model.countDocuments({ event_id: eventId, status });
+        }
+        return this.model.countDocuments({ event_id: eventId });
     }
 
     /**
@@ -45,65 +77,33 @@ export class TicketSaleRepository extends BaseRepository<TicketSale> {
     }
 
     /**
-     * Find ticket sales by event ID and contact ID
-     * @param eventId - The ID of the event to find ticket sales by
-     * @param contactId - The ID of the contact to find ticket sales by
-     * @returns The ticket sales found
-     */
-    async findByEventAndContact(eventId: mongoose.Types.ObjectId, contactId: mongoose.Types.ObjectId): Promise<TicketSale[]> {
-        await this.ensureConnection();
-        return this.model.find({ event_id: eventId, contact_id: contactId });
-    }
-
-    /**
-     * Find ticket sales by buyer ID
-     * @param buyerId - The ID of the buyer to find ticket sales by
-     * @returns The ticket sales found
-     */
-    async findByBuyer(buyerId: mongoose.Types.ObjectId): Promise<TicketSale[]> {
-        await this.ensureConnection();
-        return this.model.find({ contact_id: buyerId });
-    }
-
-    /**
-     * Find ticket sales by status
-     */
-    async findByStatus(status: TicketSaleStatus): Promise<TicketSale[]> {
-        await this.ensureConnection();
-        return this.model.find({ status });
-    }
-
-    /**
-     * Update ticket sale status
-     */
-    async updateStatus(ticketSaleId: string, status: string): Promise<TicketSale | null> {
-        await this.ensureConnection();
-        return this.model.findByIdAndUpdate(
-        ticketSaleId,
-        { status },
-        { new: true }
-        );
-    }
-
-    /**
      * Get total sales for an event
+     * @param eventId - The ID of the event to find ticket sales by
+     * @returns The total sales for the event
+     * -note returned in cents
      */
     async getTotalSalesForEvent(eventId: mongoose.Types.ObjectId): Promise<number> {
         await this.ensureConnection();
         const result = await this.model.aggregate([
-        { $match: { event: eventId, status: 'completed' } },
-        { $group: { _id: null, total: { $sum: '$amount' } } }
+            //matches all documents with the event id and status of redeemed
+            { $match: { event: eventId, status: 'redeemed' } },
+            //uses _id: null to group all documents and sums the price of the tickets
+            { $group: { _id: null, total: { $sum: '$price' } } }
         ]);
-        
         return result.length > 0 ? result[0].total : 0;
     }
 
+    //UPDATE OPERATIONS
     /**
-     * Get ticket count by event
+     * Update ticket sale status
      */
-    async getTicketCountByEvent(eventId: mongoose.Types.ObjectId): Promise<number> {
+    async updateStatus(ticketSaleId: string, status: TicketSaleStatus): Promise<TicketSale | null> {
         await this.ensureConnection();
-        return this.model.countDocuments({ event: eventId, status: 'completed' });
+        return this.model.findByIdAndUpdate(
+        ticketSaleId,
+            { status },
+            { new: true }
+        );
     }
 }
 
