@@ -10,6 +10,30 @@ export class EventRepository extends BaseRepository<Event> {
     }
 
     //READ OPERATIONS
+
+        /**
+     * Find events by community
+     * @param communityId - The ID of the community to find events by
+     * @param sortedByStatus - Whether to sort the events by status
+     * @param sortedByDate - Whether to sort the events by date
+     * @returns The events found
+     */
+        async findByCommunity(communityId: mongoose.Types.ObjectId, sortedByStatus: boolean = false, sortedByDate: boolean = false): Promise<Event[]> {
+            await this.ensureConnection();
+            const query = { community: communityId };
+            let options = {};
+            if (sortedByStatus) {
+                if (sortedByDate) {
+                    options = { sort: { status: 1, "event_times.start_date": 1 } };
+                } else {
+                    options = { sort: { status: 1 } };
+                }
+            } else if (sortedByDate) {
+                options = { sort: { "event_times.start_date": 1 } };
+            }
+            return this.model.find(query, options);
+        }
+
     /**
      * Find by event name
      * @param name - The name of the event to find
@@ -28,28 +52,6 @@ export class EventRepository extends BaseRepository<Event> {
             { $text: { $search: name } },
             { score: { $meta: "textScore" } }
         ).sort({ score: { $meta: "textScore" } });
-    }
-    /**
-     * Find events by community
-     * @param communityId - The ID of the community to find events by
-     * @param sortedByStatus - Whether to sort the events by status
-     * @param sortedByDate - Whether to sort the events by date
-     * @returns The events found
-     */
-    async findByCommunity(communityId: mongoose.Types.ObjectId, sortedByStatus: boolean = false, sortedByDate: boolean = false): Promise<Event[]> {
-        await this.ensureConnection();
-        const query = { community: communityId };
-        let options = {};
-        if (sortedByStatus) {
-            if (sortedByDate) {
-                options = { sort: { status: 1, "event_times.start_date": 1 } };
-            } else {
-                options = { sort: { status: 1 } };
-            }
-        } else if (sortedByDate) {
-            options = { sort: { "event_times.start_date": 1 } };
-        }
-        return this.model.find(query, options);
     }
 
     /**
@@ -80,6 +82,17 @@ export class EventRepository extends BaseRepository<Event> {
     }
 
     /**
+     * Find by community and status
+     * @param communityId - The ID of the community to find events by
+     * @param status - The status of the events to find
+     * @returns The events found
+     */
+    async findByCommunityAndStatus(communityId: mongoose.Types.ObjectId, status: EventStatus): Promise<Event[]> {
+        await this.ensureConnection();
+        return this.model.find({ community: communityId, status: status });
+    }
+
+    /**
      * Get ticket tiers for an event
      * @param eventId - The ID of the event to get ticket tiers for
      * @returns The ticket tiers found
@@ -102,14 +115,6 @@ export class EventRepository extends BaseRepository<Event> {
     }
 
     //UPDATE OPERATIONS
-
-    /**
-     * Update a ticket tier for an event
-     * @param eventId - The ID of the event to update
-     * @param ticketTierId - The ID of the ticket tier to update
-     * @param ticketTier - The ticket tier to update
-     * @returns The updated event
-     */
 
     /**
      * Update a name for an event   
