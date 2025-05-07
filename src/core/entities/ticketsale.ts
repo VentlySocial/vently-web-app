@@ -1,20 +1,19 @@
 import mongoose from 'mongoose';
 import { TicketSaleStatus } from '../../infrastructure/mongodb/models/ticketsale';
+import { VentlyObservable } from './base';
 
-export interface TicketSale {
+export interface TicketSaleEntity {
     id: string;
-    contactId: mongoose.Types.ObjectId;
-    eventId: mongoose.Types.ObjectId;
-    ticketTierId: string;
+    contact_id: mongoose.Types.ObjectId;
+    event_id: mongoose.Types.ObjectId;
+    ticket_tier_id: string;
     purchase_info: {
-        stripe_id: string;
-        purchase_date: Date;
+        purchase_date: number;
     }
     price: number;
     status: TicketSaleStatus;
 }
 
-export type CreateTicketSaleDTO = Omit<TicketSale, 'purchase_info'> & {
-  purchase_info: Omit<TicketSale['purchase_info'], 'stripe_id'>;
-};
-export type UpdateTicketSaleDTO = Partial<CreateTicketSaleDTO>;
+export type CleanTicketSale = VentlyObservable<Omit<TicketSaleEntity, 'purchase_info'> & {
+  purchase_info: Omit<TicketSaleEntity['purchase_info'], 'stripe_id'>;
+}>

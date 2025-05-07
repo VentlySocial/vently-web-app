@@ -1,13 +1,18 @@
 import mongoose from 'mongoose';
+import { VentlyObservable } from './base';
 
-export interface User {
+export interface UserEntity {
   id: string;
   phone_number: string;
   name: {
-    firstName: string;
-    lastName: string;
+    first_name: string;
+    last_name: string;
   };
-  imageId?: string;
-  date_created: Date;
-  communities?: [mongoose.Types.ObjectId];
+  image_url: string | null;
+  date_created: number;
+  communities: [mongoose.Types.ObjectId];
 }
+
+export type CleanUser = VentlyObservable<UserEntity>
+
+export type UpdateUser = Omit<UserEntity, 'id' | 'date_created'>;

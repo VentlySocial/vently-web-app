@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import { DomainType } from '../../infrastructure/mongodb/models/community';
+import { VentlyObservable } from './base';
+
 export interface Community {
     id: string;
     name: string;
@@ -22,3 +24,5 @@ export interface Community {
     date_created: Date;
     admins: [mongoose.Types.ObjectId];
 }
+
+export type CleanCommunity = VentlyObservable<Community>

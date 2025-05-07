@@ -93,6 +93,9 @@ contactSchema.index({
     community_id: 1,
     last_active: -1,
 });
+contactSchema.index({ 
+    phone_number: 1,
+});
 
 //Create and export the model
 export const Contact = createModel<Contact, mongoose.Model<Contact>>('Contact', contactSchema);

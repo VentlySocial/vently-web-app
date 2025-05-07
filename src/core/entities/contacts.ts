@@ -1,17 +1,22 @@
 import mongoose from 'mongoose';
-
-export interface Contact {
+import { VentlyObservable } from './base';
+import { ContactStatus } from '@/infrastructure/mongodb/models/contact';
+export interface ContactEntity {
     id: string;
     phone_number: string;
     name: {
-        firstName: string;
-        lastName: string;
+        first_name: string;
+        last_name: string;
     };
-    imageId?: string;
-    communityId: mongoose.Types.ObjectId;
-    date_created: Date;
+    image_url: string | null;
+    community_id: mongoose.Types.ObjectId;
+    date_created: number;
     last_active: Date;
     purchases: mongoose.Types.ObjectId[];
     //REAME: not sure what source is
     // source: string;
+    active: boolean;
+    status: ContactStatus;
 }
+
+export type CleanContact = VentlyObservable<ContactEntity>

@@ -13,9 +13,9 @@ export class ContactRepository extends BaseRepository<Contact> {
      * @param phoneNumber - The phone number to find contacts by        
      * @returns The contact found
      */
-    async findByPhoneNumber(phoneNumber: string): Promise<Contact | null> {
+    async findByPhoneNumber(phoneNumber: string): Promise<Contact[] | null> {
         await this.ensureConnection();
-        return this.model.findOne({ phone_number: phoneNumber });
+        return this.model.find({ phone_number: phoneNumber });
     }
 
     /**

@@ -18,21 +18,21 @@ export class EventRepository extends BaseRepository<Event> {
      * @param sortedByDate - Whether to sort the events by date
      * @returns The events found
      */
-        async findByCommunity(communityId: mongoose.Types.ObjectId, sortedByStatus: boolean = false, sortedByDate: boolean = false): Promise<Event[]> {
-            await this.ensureConnection();
-            const query = { community: communityId };
-            let options = {};
-            if (sortedByStatus) {
-                if (sortedByDate) {
-                    options = { sort: { status: 1, "event_times.start_date": 1 } };
-                } else {
-                    options = { sort: { status: 1 } };
-                }
-            } else if (sortedByDate) {
-                options = { sort: { "event_times.start_date": 1 } };
+    async findByCommunity(communityId: mongoose.Types.ObjectId, sortedByStatus: boolean = false, sortedByDate: boolean = false): Promise<Event[]> {
+        await this.ensureConnection();
+        const query = { community: communityId };
+        let options = {};
+        if (sortedByStatus) {
+            if (sortedByDate) {
+                options = { sort: { status: 1, "event_times.start_date": 1 } };
+            } else {
+                options = { sort: { status: 1 } };
             }
-            return this.model.find(query, options);
+        } else if (sortedByDate) {
+            options = { sort: { "event_times.start_date": 1 } };
         }
+        return this.model.find(query, options);
+    }
 
     /**
      * Find by event name
@@ -106,12 +106,17 @@ export class EventRepository extends BaseRepository<Event> {
     /**
      * Get Sales for an event
      * @param eventId - The ID of the event to get sales for
+     * @param sortedBySaleStatus - Whether to sort the sales by sale status
      * @returns The sales found
      */
-    async getSales(eventId: mongoose.Types.ObjectId): Promise<Sale[] | null> {
+    async getSales(eventId: mongoose.Types.ObjectId, sortedBySaleStatus: boolean = false): Promise<Sale[]> {
         await this.ensureConnection();
         const event = await this.model.findById(eventId);
-        return event?.sales || null;
+        const sales = event?.sales || [];
+        if (sortedBySaleStatus) {
+            return sales.sort((a, b) => a.status.localeCompare(b.status));
+        }
+        return sales;
     }
 
     //UPDATE OPERATIONS
