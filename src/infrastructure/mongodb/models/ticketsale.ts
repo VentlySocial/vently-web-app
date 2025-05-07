@@ -8,9 +8,12 @@ export enum TicketSaleStatus {
   REFUNDED = 'refunded',
 }
 
-export interface  TicketSale extends Document {
+export interface TicketSale extends Document {
   contact_id: mongoose.Types.ObjectId;
   event_id: mongoose.Types.ObjectId;
+  //May want to track community_id here as well?
+  //we track the sale id in the contact and well as the event, so may be redundant
+  //since those are already linked to a community
   ticket_tier_id: string;
   purchase_info: {
     stripe_id: string;
@@ -66,6 +69,7 @@ const ticketSaleSchema = new Schema<TicketSale>({
 ticketSaleSchema.index({ event_id: -1, ticket_tier_id: 1, contact_id: 1 });
 // Sort by the event ID and by status
 ticketSaleSchema.index({ event_id: 1, status: 1 });
+// Sort by contact ID
 
 // Create and export the model
 export const TicketSale = createModel<TicketSale, mongoose.Model<TicketSale>>('TicketSale', ticketSaleSchema); 
