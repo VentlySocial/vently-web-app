@@ -1,7 +1,19 @@
+import { LRUCache } from 'lru-cache';
 import { contactRepository, userRepository } from '../mongodb/data-access';
 import mongoose from 'mongoose';
+import { Contact } from '../mongodb/models/contact';
 
 export class ContactService {
+
+    private contactCache = new LRUCache<string, Contact>({
+        max: 100000
+    });
+
+    //linking phone numbers to all contact ids that have that phone number
+    // private phoneNumberCache = new LRUCache<string, string[]>({
+    //     max: 100000
+    // });
+
     async createContact(
         userId: string,
         phoneNumber: string,

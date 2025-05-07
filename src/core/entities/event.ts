@@ -1,46 +1,25 @@
 import mongoose from 'mongoose';
 import { EventStatus } from '../../infrastructure/mongodb/models/event';
-import { TicketSaleStatus } from '../../infrastructure/mongodb/models/ticketsale';
-export interface Event {
+import { TicketTier } from '../../infrastructure/mongodb/models/sub-models/ticket-tier';
+import { Location } from '../../infrastructure/mongodb/models/sub-models/location';
+import { Sale } from '../../infrastructure/mongodb/models/sub-models/sale';
+import { VentlyObservable } from './base';
+
+export interface EventEntity {
     id: string;
-    communityId: mongoose.Types.ObjectId;
+    community_id: mongoose.Types.ObjectId;
     name: string;
-    imageId: string;
+    image_url: string;
     description: string;
     event_times: {
-        date: Date;
-        duration: number;
+        start_date: Date;
+        end_date: Date;
         timezone: string;
     };
     status: EventStatus;
-    location: {
-        address: string;
-        city: string;
-        state: string;
-        zip_code: string;
-        coordinates: {
-            latitude: number;
-            longitude: number;
-        };
-    };
-    ticket_tiers: {
-        id: string;
-        name: string;
-        description: string;
-        price: number | null;
-        capacity: number | null;
-        number_remaining: number | null;
-        sales_window: {
-            date: Date;
-            duration: number;
-            timezone: string;
-        };
-    }[];
-    sales: {
-        ticket_sale_id: mongoose.Types.ObjectId;
-        contact_id: mongoose.Types.ObjectId;
-        name: string;
-        status: TicketSaleStatus;
-        ticket_tier_id: string;
-    }[];
+    location: Location;
+    ticket_tiers: TicketTier[];
+    sales: Sale[];
 }
+
+export type CleanEvent = VentlyObservable<EventEntity>
