@@ -52,7 +52,7 @@ export class UserRepository extends BaseRepository<User, UpdateUser> {
      * @param imageURL - The new image URL
      * @returns The updated user
      */
-    async updateImageURL(userId: string, imageURL?: string): Promise<User | null> {
+    async updateImageURL(userId: mongoose.Types.ObjectId, imageURL?: string): Promise<User | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             userId,
@@ -67,7 +67,7 @@ export class UserRepository extends BaseRepository<User, UpdateUser> {
      * @param name - The new name
      * @returns The updated user
      */
-    async updateName(userId: string, name: {
+    async updateName(userId: mongoose.Types.ObjectId, name: {
         firstName: string;
         lastName: string;
     }): Promise<User | null> {
@@ -90,7 +90,7 @@ export class UserRepository extends BaseRepository<User, UpdateUser> {
      * @param phoneNumber - The new phone number
      * @returns The updated user
      */
-    async updatePhoneNumber(userId: string, phoneNumber: string): Promise<User | null> {
+    async updatePhoneNumber(userId: mongoose.Types.ObjectId, phoneNumber: string): Promise<User | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             userId, 
@@ -106,7 +106,7 @@ export class UserRepository extends BaseRepository<User, UpdateUser> {
      * @returns The updated user
      * -should be called in tandem with CommunityRepository.addAdmin
      */
-    async addCommunity(userId: string, communityId: mongoose.Types.ObjectId): Promise<User | null> {
+    async addCommunity(userId: mongoose.Types.ObjectId, communityId: mongoose.Types.ObjectId): Promise<User | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             userId,
@@ -123,7 +123,7 @@ export class UserRepository extends BaseRepository<User, UpdateUser> {
      * @returns The updated user
      * -should be called in tandem with CommunityRepository.removeAdmin
      */
-    async removeCommunity(userId: string, communityId: mongoose.Types.ObjectId): Promise<User | null> {
+    async removeCommunity(userId: mongoose.Types.ObjectId, communityId: mongoose.Types.ObjectId): Promise<User | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             userId,

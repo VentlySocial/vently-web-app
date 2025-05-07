@@ -50,7 +50,7 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      * @param contactId - The ID of the contact to get purchases for
      * @returns The purchases for the contact
      */
-    async getPurchases(contactId: string): Promise<mongoose.Types.ObjectId[]> {
+    async getPurchases(contactId: mongoose.Types.ObjectId): Promise<mongoose.Types.ObjectId[]> {
         await this.ensureConnection();
         const contact = await this.model.findById(contactId).select('purchases');
         return contact?.purchases || [];
@@ -65,7 +65,7 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      * @param imageURL - The new image URL
      * @returns The updated contact
      */
-    async updateImageURL(contactId: string, imageURL?: string): Promise<Contact | null> {
+    async updateImageURL(contactId: mongoose.Types.ObjectId, imageURL?: string): Promise<Contact | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             contactId,
@@ -80,7 +80,7 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      * @param phoneNumber - The new phone number
      * @returns The updated contact
      */
-    async updatePhoneNumber(contactId: string, phoneNumber: string): Promise<Contact | null> {
+    async updatePhoneNumber(contactId: mongoose.Types.ObjectId, phoneNumber: string): Promise<Contact | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             contactId,
@@ -92,7 +92,7 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
     /**
      * Update the contacts name
      */
-    async updateName(contactId: string, name: {
+    async updateName(contactId: mongoose.Types.ObjectId, name: {
         firstName: string;
         lastName: string;
     }): Promise<Contact | null> {
@@ -113,7 +113,7 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      * @param communityId - The new community ID
      * @returns The updated contact
      */
-    async updateCommunity(contactId: string, communityId: mongoose.Types.ObjectId): Promise<Contact | null> {
+    async updateCommunity(contactId: mongoose.Types.ObjectId, communityId: mongoose.Types.ObjectId): Promise<Contact | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             contactId,
@@ -128,7 +128,7 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      * @param purchaseIds - The new purchase IDs
      * @returns The updated contact
      */
-    async addPurchase(contactId: string, purchaseIds: mongoose.Types.ObjectId[]): Promise<Contact | null> {
+    async addPurchase(contactId: mongoose.Types.ObjectId, purchaseIds: mongoose.Types.ObjectId[]): Promise<Contact | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             contactId,
@@ -143,7 +143,7 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      * @returns The updated contact
      * - should be called anytime a contact makes an action or is logged in
      */
-    async updateLastActive(contactId: string): Promise<Contact | null> {
+    async updateLastActive(contactId: mongoose.Types.ObjectId): Promise<Contact | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             contactId,
@@ -158,7 +158,7 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      * @param status - The new status
      * @returns The updated contact
      */
-    async updateStatus(contactId: string, status: ContactStatus): Promise<Contact | null> {
+    async updateStatus(contactId: mongoose.Types.ObjectId, status: ContactStatus): Promise<Contact | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             contactId,
@@ -173,7 +173,7 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      * @param purchaseIds - The purchase IDs to remove
      * @returns The updated contact
      */
-    async removePurchase(contactId: string, purchaseIds: mongoose.Types.ObjectId[]): Promise<Contact | null> {
+    async removePurchase(contactId: mongoose.Types.ObjectId, purchaseIds: mongoose.Types.ObjectId[]): Promise<Contact | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(
             contactId,

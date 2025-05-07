@@ -1,11 +1,15 @@
 import { LRUCache } from 'lru-cache';
 import { userRepository } from '../mongodb/data-access/user-repository';
-import { UpdateUser } from '@/core/entities/user';
 import mongoose from 'mongoose';
-import { User } from '../mongodb/models/user';
-
+import { User, UpdateUser } from '@/infrastructure/mongodb/models/user';
+import { toMongooseId } from '../util.ts/mongooseId';
+import { normalizePhoneNumber } from '../util.ts/phoneNumber';
 export class UserService {
 
+    /**
+     * Cache for users
+     * functions should be called within methods anytime a user is updated or retrieved
+     */
     private userCache = new LRUCache<string, User>({
         max: 100000
     });
@@ -14,7 +18,7 @@ export class UserService {
         if (this.userCache.has(userId)) {
             return this.userCache.get(userId);
         } else {
-            const user = await userRepository.findById(new mongoose.Types.ObjectId(userId));
+            const user = await userRepository.findById(toMongooseId(userId));
             if (user) {
                 this.userCache.set(userId, user);
                 return user;
@@ -22,24 +26,44 @@ export class UserService {
         }
     }
 
-    public removeUserFromCache(userId: string): void {
-        this.userCache.delete(userId);
-    }
-
     public updateUserInCache(userId: string, user: User): void {
         this.userCache.set(userId, user);
     }
 
-    public async getUserByPhoneNumber(phoneNumber: string): Promise<User | null> {
-        return userRepository.findByPhoneNumber(phoneNumber);
+    public removeUserFromCache(userId: string): void {
+        this.userCache.delete(userId);
     }
 
+
+    /**
+     * Get user profile
+     * @param userId - The id of the user to get
+     * @returns The user profile
+     */
+
+    async getUserProfile(userId: string) {
+        return userRepository.findById(toMongooseId(userId));
+    }
+
+    /**
+     * Get user by phone number
+     * @param phoneNumber - The phone number of the user to get
+     * @returns The user profile
+     */
+    public async getUserByPhoneNumber(phoneNumber: string): Promise<User | null> {
+        return userRepository.findByPhoneNumber(normalizePhoneNumber(phoneNumber));
+    }
+
+    /**
+     * Update user
+     * @param userId - The id of the user to update
+     * @param updateData - The data to update the user with
+     *  -note that updateData is limited to the fields that can be updated
+     * @returns The updated user
+     */
     public async updateUser(userId: string, updateData: UpdateUser) {
 
-        const updateDataModel: Partial<User> = {
-            ...updateData
-        }
-        const updatedUser = await userRepository.updateById(new mongoose.Types.ObjectId(userId), updateDataModel);
+        const updatedUser = await userRepository.updateById(new mongoose.Types.ObjectId(userId), updateData);
 
         if (!updatedUser) {
             throw new Error('User not found');
@@ -49,66 +73,46 @@ export class UserService {
         return updatedUser;
     }
 
-    async registerUser(
-        phoneNumber: string,
-        firstName: string,
-        lastName: string,
-        communityId: string
-    ) {
-        try {
-        // Check if user already exists
-        const existingUser = await userRepository.findByPhoneNumber(phoneNumber);
-        if (existingUser) {
-            throw new Error('User with this phone number already exists');
-        }
-
-        // Create new user
-        const user = await userRepository.create({
-            phone_number: phoneNumber,
-            name: {
-            firstName,
-            lastName
-            },
-            communities: [new mongoose.Types.ObjectId(communityId)]
-        });
-
-        return user;
-        } catch (error) {
-        console.error('Error registering user:', error);
-        throw error;
-        }
+    /**
+     * Update user phone number
+     * @param userId - The id of the user to update
+     * @param phoneNumber - The new phone number
+     * @returns The updated user
+     */
+    public async updateUserPhoneNumber(userId: string, phoneNumber: string) {
+        return userRepository.updatePhoneNumber(userId, normalizePhoneNumber(phoneNumber));
     }
 
-    async getUserProfile(userId: string) {
-        return userRepository.findById(userId);
+    /**
+     * Update user name
+     * @param userId - The id of the user to update
+     * @param name - The new name
+     * @returns The updated user
+     */
+    public async updateUserName(userId: string, name: {
+        firstName: string;
+        lastName: string;
+    }) {
+        return userRepository.updateName(userId, name);
     }
 
-    async updateUserProfile(
-        userId: string,
-        updateData: {
-        firstName?: string;
-        lastName?: string;
-        imageId?: string;
-        }
-    ) {
-        const formattedData: any = {};
-        
-        if (updateData.firstName || updateData.lastName) {
-            formattedData.name = {};
-        if (updateData.firstName) formattedData.name.firstName = updateData.firstName;
-        if (updateData.lastName) formattedData.name.lastName = updateData.lastName;
-        }
-        
-        if (updateData.imageId) {
-        formattedData.imageId = updateData.imageId;
-        }
-        
-        return userRepository.updateById(userId, formattedData);
+    /**
+     * Update user image
+     * @param userId - The id of the user to update
+     * @param imageURL - The new image URL
+     * @returns The updated user
+     */
+    public async updateUserImage(userId: string, imageURL?: string) {
+        return userRepository.updateImageURL(userId, imageURL);
     }
+    
 
-    async addUserToCommunity(userId: string, communityId: string) {
-        return userRepository.addCommunity(userId, new mongoose.Types.ObjectId(communityId));
-    }
+    /**
+     * Add user to community
+     * @param userId - The id of the user to add
+     * @param communityId - The id of the community to add the user to
+     * @returns The updated user
+     */
 
     async removeUserFromCommunity(userId: string, communityId: string) {
         return userRepository.removeCommunity(userId, new mongoose.Types.ObjectId(communityId));
