@@ -1,8 +1,73 @@
+import { LRUCache } from 'lru-cache';
+import { Community, UpdateCommunity } from '../mongodb/models/community';
 import { communityRepository } from '../mongodb/data-access/community-repository';
 import { userRepository } from '../mongodb/data-access/user-repository';
 import mongoose from 'mongoose';
+import { toMongooseId } from '../util.ts/mongooseId';
+import { User } from '../mongodb/models/user';
 
 export class CommunityService {
+
+    /**
+     * Cache for communities
+     * functions should be called within methods anytime a community is updated or retrieved
+     * README: cache should be updated anytime a community is updated, made, retrieved from db
+     * cache can be read from anytime we just want to read data
+     */
+    private communityCache = new LRUCache<string, Community>({
+        max: 100000
+    });
+
+    public async getCommunityFromCache(communityId: string) {
+        if (this.communityCache.has(communityId)) {
+            return this.communityCache.get(communityId);
+        } else {
+            const community = await communityRepository.findById(toMongooseId(communityId));
+            if (community) {
+                this.communityCache.set(communityId, community);
+                return community;
+            }
+            throw new Error('Community not found');
+        }
+    }
+
+    public async getCommuntiesFromCache(communityIds: string[]) {
+        // Get all users from cache in one pass
+        const { communities, missingIds } = communityIds.reduce((acc, communityId) => {
+            const community = this.communityCache.get(communityId);
+            if (community) {
+                acc.communities.push(community);
+            } else {
+                acc.missingIds.push(communityId);
+            }
+            return acc;
+        }, { communities: [] as Community[], missingIds: [] as string[] });
+
+        // If we have missing users, fetch them from DB
+        if (missingIds.length > 0) {
+            const communitiesFromDb = await communityRepository.findByIds(missingIds.map(toMongooseId));
+            
+            // Update cache and add to users array
+            communitiesFromDb.forEach(community => {
+                this.communityCache.set(community.id, community);
+                communities.push(community);
+            });
+        }
+
+        // Calculate non-existent users by comparing original IDs with found users
+        const foundIds = new Set(communities.map(community => community.id));
+        const nonExistentCommunities = communityIds.filter(id => !foundIds.has(id));
+
+        return { communities, nonExistentCommunities };
+    }
+
+    public updateCommunityInCache(communityId: string, community: Community) {
+        this.communityCache.set(communityId, community);
+    }
+    
+    
+    
+
     async createCommunity(
         name: string,
         description: string,
