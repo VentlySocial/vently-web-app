@@ -3,6 +3,7 @@ import { User, UpdateUser } from '@/infrastructure/mongodb/models/user';
 import { toMongooseId } from '../util.ts/mongooseId';
 import { normalizePhoneNumber } from '../util.ts/phoneNumber';
 import { BaseService } from './base-service';
+import { communityService } from './community-service';
 
 export class UserService extends BaseService<User, UpdateUser, UserRepository> {
 
@@ -25,8 +26,15 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
      * @param name - The name of the user to get
      * @returns The user profile
      */
-    async getUserByName(name: string) {
-        return userRepository.findByName(name);
+    async getUsersByName(name: string) {
+        const users = await userRepository.findByName(name);
+        if (users.length === 0) {
+            throw new Error('No users found');
+        }
+        users.forEach(user => {
+            this.updateItemInCache(user.id, user);
+        });
+        return users;
     }
 
     /**
@@ -34,8 +42,15 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
      * @param phoneNumber - The phone number of the user to get
      * @returns The user profile
      */
-    public async getUserByPhoneNumber(phoneNumber: string): Promise<User | null> {
-        return userRepository.findByPhoneNumber(normalizePhoneNumber(phoneNumber));
+    public async getUsersByPhoneNumber(phoneNumber: string): Promise<User[]> {
+        const users = await userRepository.findByPhoneNumber(normalizePhoneNumber(phoneNumber));
+        if (users.length === 0) {
+            throw new Error('User not found');
+        }
+        users.forEach(user => {
+            this.updateItemInCache(user.id, user);
+        });
+        return users;
     }
 
     /**
@@ -95,12 +110,11 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
      * TODO: add call to community service to update community's admin lis or call this function in community service
      */
     async addUserToCommunity(userId: string, communityId: string) {
-        const updatedUser = await userRepository.addCommunity(toMongooseId(userId), toMongooseId(communityId));
-        if (!updatedUser) {
-            throw new Error('User not found');
+        const { user, community } = await communityService.addUserAsAdmin(userId, communityId);
+        if (user instanceof User) {
+            this.updateItemInCache(userId, user);
         }
-        this.updateItemInCache(userId, updatedUser);
-        return updatedUser;
+        return user;
     }
 
     /**
@@ -111,12 +125,11 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
      */
 
     async removeUserFromCommunity(userId: string, communityId: string) {
-        const updatedUser = await userRepository.removeCommunity(toMongooseId(userId), toMongooseId(communityId));
-        if (!updatedUser) {
-            throw new Error('User not found');
+        const { user, community } = await communityService.removeUserAsAdmin(userId, communityId);
+        if (user instanceof User) {
+            this.updateItemInCache(userId, user);
         }
-        this.updateItemInCache(userId, updatedUser);
-        return updatedUser;
+        return user;
     }
 
 }
