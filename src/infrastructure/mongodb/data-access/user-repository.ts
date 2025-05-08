@@ -15,9 +15,9 @@ export class UserRepository extends BaseRepository<User, UpdateUser> {
      * @param phoneNumber - The phone number of the user to find
      * @returns The user found
      */
-    async findByPhoneNumber(phoneNumber: string): Promise<User | null> {
+    async findByPhoneNumber(phoneNumber: string): Promise<User[]> {
         await this.ensureConnection();
-        return this.model.findOne({phone_number: phoneNumber});
+        return this.model.find({phone_number: phoneNumber});
     }
 
 

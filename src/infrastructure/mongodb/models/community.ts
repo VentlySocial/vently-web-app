@@ -101,12 +101,7 @@ const communitySchema = new Schema<Community>({
         type: [mongoose.Schema.Types.ObjectId],
         required: true,
         ref: 'User',
-        validate: {
-            validator: function(v: mongoose.Types.ObjectId[]) {
-                return v.length > 0;
-            },
-            message: 'At least one admin is required',
-        },
+        default: [],
     },
 }, { timestamps: true });
 

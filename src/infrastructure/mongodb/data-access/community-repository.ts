@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Community, UpdateCommunity } from '../models/community';
+import { Community, UpdateCommunity, DomainType } from '../models/community';
 import { BaseRepository } from './base-repository';
 import { Location } from '../models/sub-models/location';
 
@@ -94,6 +94,17 @@ export class CommunityRepository extends BaseRepository<Community, UpdateCommuni
     async updateLocation(communityId: mongoose.Types.ObjectId, location: Location): Promise<Community | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(communityId, { location }, { new: true });
+    }
+
+    /**
+     * Update domain of a community
+     * @param communityId - The ID of the community to update
+     * @param domain - The new domain
+     * @returns The updated community
+     */
+    async updateDomain(communityId: mongoose.Types.ObjectId, domain: {domain: string, domainType: DomainType}): Promise<Community | null> {
+        await this.ensureConnection();
+        return this.model.findByIdAndUpdate(communityId, { domain }, { new: true });
     }
 
     /**
