@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
 import { Community, UpdateCommunity } from '../models/community';
 import { BaseRepository } from './base-repository';
-import { User } from '../models/user';
 import { Location } from '../models/sub-models/location';
 
 

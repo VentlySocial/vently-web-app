@@ -8,43 +8,16 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
 
     constructor() {
         super(User, userRepository);
-    }
-
-
-    /**
-     * Create a user
-     * @param user - The user to create
-     * @returns The created user
-     * TODO: ask brian if we should be limiting the fields that can be created, ex not allow a date_created field
-     */
-    async createUser(user: User) {
-        user.phone_number = normalizePhoneNumber(user.phone_number);
-        const createdUser = await userRepository.create(user);
-        this.updateItemInCache(createdUser.id, createdUser);
-        return createdUser;
-    }
-
-    /**
-     * Get user profile
-     * @param userId - The id of the user to get
-     * @returns The user profile
-     * TODO: ask brian if we should update cache in instances like this
-     */
-    async getUserById(userId: string) {
-        const user = await userRepository.findById(toMongooseId(userId));
-        if (user) {
-            this.updateItemInCache(userId, user);
+        this.cleanCreate = (item: User) => {
+            item.phone_number = normalizePhoneNumber(item.phone_number);
+            return item;
         }
-        return user;
-    }
-
-    /**
-     * Get users by IDs
-     * @param userIds - The IDs of the users to get
-     * @returns The users found
-     */
-    async getUsersByIds(userIds: string[]) {
-        return userRepository.findByIds(userIds.map(toMongooseId));
+        this.cleanUpdate = (item: UpdateUser) => {
+            if (item.phone_number) {
+                item.phone_number = normalizePhoneNumber(item.phone_number);
+            }
+            return item;
+        }
     }
 
     /**
@@ -63,25 +36,6 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
      */
     public async getUserByPhoneNumber(phoneNumber: string): Promise<User | null> {
         return userRepository.findByPhoneNumber(normalizePhoneNumber(phoneNumber));
-    }
-
-    /**
-     * Update user
-     * @param userId - The id of the user to update
-     * @param updateData - The data to update the user with
-     *  -note that updateData is limited to the fields that can be updated
-     * @returns The updated user
-     */
-    public async updateUser(userId: string, updateData: UpdateUser) {
-
-        const updatedUser = await userRepository.updateById(toMongooseId(userId), updateData);
-
-        if (!updatedUser) {
-            throw new Error('User not found');
-        }
-
-        this.updateItemInCache(userId, updatedUser);
-        return updatedUser;
     }
 
     /**
@@ -165,19 +119,6 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
         return updatedUser;
     }
 
-    /**
-     * Delete user
-     * @param userId - The id of the user to delete
-     * @returns The deleted user
-     */
-    async deleteUser(userId: string) {
-        const deletedUser = await userRepository.deleteById(toMongooseId(userId));
-        if (!deletedUser) {
-            throw new Error('User not found');
-        }
-        this.removeItemFromCache(userId);
-        return deletedUser;
-    }
 }
 
 export const userService = new UserService();

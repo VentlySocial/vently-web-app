@@ -8,15 +8,7 @@ export class UserRepository extends BaseRepository<User, UpdateUser> {
     }
 
     //READ OPERATIONS
-    /**
-     * Find multiple users by IDs
-     * @param userIds - The IDs of the users to find
-     * @returns The users found
-     */
-    async findByIds(userIds: mongoose.Types.ObjectId[]): Promise<User[]> {
-        await this.ensureConnection();
-        return this.model.find({_id: {$in: userIds}});
-    }
+
 
     /**
      * Find a user by phone number
