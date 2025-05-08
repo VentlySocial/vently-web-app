@@ -120,10 +120,11 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @returns The admins of the community
      */
     async getCommunityAdmins(communityId: string) {
-        const admins = await communityRepository.getAdmins(new mongoose.Types.ObjectId(communityId));
-        if (!admins) {
-            throw new Error('No admins found');
+        const adminIds = await communityRepository.getAdmins(new mongoose.Types.ObjectId(communityId));
+        if (!adminIds) {
+            throw new Error('Community not found');
         }
+        const admins = await userRepository.findByIds(adminIds);
         return admins;
     }
 

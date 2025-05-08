@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { User, UpdateUser } from '../models/user';
 import { BaseRepository } from './base-repository';
+import { Community } from '../models/community';
+import { communityRepository } from './community-repository';
 
 export class UserRepository extends BaseRepository<User, UpdateUser> {
     constructor() {
@@ -44,6 +46,21 @@ export class UserRepository extends BaseRepository<User, UpdateUser> {
     async findByCommunity(communityId: string): Promise<User[]> {
         await this.ensureConnection();
         return this.model.find({communities: {$in: [communityId]}});
+    }
+
+    /**
+     * Find all communities a user is an admin of
+     * @param userId - The ID of the user to find communities for
+     * @returns The communities found
+     */
+    async findCommunitiesByAdmin(userId: string): Promise<Community[]> {
+        await this.ensureConnection();
+        const user = await this.model.findById(userId);
+        if (!user) {
+            throw new Error('User not found');
+        }
+        const communities = await communityRepository.findByIds(user.communities);
+        return communities;
     }
 
     //UPDATE OPERATIONS
