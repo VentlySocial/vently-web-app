@@ -92,6 +92,14 @@ contactSchema.index({
     phone_number: 1,
 });
 
+// Set date_created only on new documents
+contactSchema.pre('save', function(next) {
+    if (this.isNew) {
+        this.date_created = Date.now()
+    }
+    next();
+});
+
 //Create and export the model
 export const Contact = createModel<Contact, mongoose.Model<Contact>>('Contact', contactSchema);
 

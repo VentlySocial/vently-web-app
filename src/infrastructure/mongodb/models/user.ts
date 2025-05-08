@@ -68,6 +68,12 @@ userSchema.index({
     'name.last_name': 'text'
 });
 
+// Set date_created only on new documents
+userSchema.pre('save', function() {
+    if (this.isNew) {
+        this.date_created = Date.now()
+    }
+});
 
 // Create and export the model
 // Using type assertion to properly type the model with both instance and static methods
