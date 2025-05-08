@@ -13,9 +13,9 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      * @param phoneNumber - The phone number to find contacts by        
      * @returns The contact found
      */
-    async findByPhoneNumber(phoneNumber: string): Promise<Contact[] | null> {
+    async findByPhoneNumber(communityId: mongoose.Types.ObjectId, phoneNumber: string): Promise<Contact[]> {
         await this.ensureConnection();
-        return this.model.find({ phone_number: phoneNumber });
+        return this.model.find({ community_id: communityId, phone_number: phoneNumber });
     }
 
     /**
@@ -24,10 +24,10 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      * @param name - The name to find contacts by
      * @returns The contacts found
      */
-    async findByName(name: string): Promise<Contact[]> {
+    async findByName(communityId: mongoose.Types.ObjectId, name: string): Promise<Contact[]> {
         await this.ensureConnection();
         return this.model.find(
-            { $text: { $search: name } },
+            { community_id: communityId, $text: { $search: name } },
             { score: { $meta: "textScore" } }
         ).sort({ score: { $meta: "textScore" } });
     }
@@ -178,6 +178,21 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
         return this.model.findByIdAndUpdate(
             contactId,
             { $pull: { purchases: { $in: purchaseIds } } },
+            { new: true }
+        );
+    }
+
+    /**
+     * Set actvitiy of a contact
+     * @param contactId - The ID of the contact to update
+     * @param active - The new activity status
+     * @returns The updated contact
+     */
+    async setActive(contactId: mongoose.Types.ObjectId, active: boolean): Promise<Contact | null> {
+        await this.ensureConnection();
+        return this.model.findByIdAndUpdate(
+            contactId,
+            { active: active },
             { new: true }
         );
     }

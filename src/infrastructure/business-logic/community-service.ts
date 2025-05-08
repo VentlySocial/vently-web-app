@@ -5,6 +5,7 @@ import { BaseService } from './base-service';
 import { userRepository } from '../mongodb/data-access/user-repository';
 import { Location } from '../mongodb/models/sub-models/location';
 import { DomainType } from '../mongodb/models/community';
+import { User } from '../mongodb/models/user';
 
 export class CommunityService extends BaseService<Community, UpdateCommunity, CommunityRepository> {
 
@@ -19,7 +20,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @param name - The name of the community to update
      * @returns The updated community
      */
-    async updateCommunityName(communityId: string, name: string) {
+    async updateCommunityName(communityId: string, name: string): Promise<Community> {
         const updatedCommunity = await communityRepository.updateName(new mongoose.Types.ObjectId(communityId), name);
         if (!updatedCommunity) {
             throw new Error('Community not found');
@@ -33,7 +34,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @param name - The name of the communities to get
      * @returns The communities found
      */
-    async getCommunitiesByName(name: string) {
+    async getCommunitiesByName(name: string): Promise<Community[]> {
         const communities = await communityRepository.findByName(name);
         if (communities.length === 0) {
             throw new Error('No communities found');
@@ -51,7 +52,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @param imageUrl - The url of the image to update
      * @returns The updated community
      */
-    async updateCommunityImageUrl(communityId: string, imageUrl: string) {
+    async updateCommunityImageUrl(communityId: string, imageUrl: string): Promise<Community> {
         const updatedCommunity = await communityRepository.updateImageURL(new mongoose.Types.ObjectId(communityId), imageUrl);
         if (!updatedCommunity) {
             throw new Error('Community not found');
@@ -67,7 +68,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @param ownerId - The id of the owner to update
      * @returns The updated community
      */
-    async updateCommunityOwner(communityId: string, ownerId: string) {
+    async updateCommunityOwner(communityId: string, ownerId: string): Promise<Community> {
         const updatedCommunity = await communityRepository.updateOwner(new mongoose.Types.ObjectId(communityId), new mongoose.Types.ObjectId(ownerId));
         if (!updatedCommunity) {
             throw new Error('Community not found');
@@ -80,7 +81,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @param ownerId - The id of the owner to get communities by
      * @returns The communities found
      */
-    async getCommunitiesByOwner(ownerId: string) {
+    async getCommunitiesByOwner(ownerId: string): Promise<Community[]> {
         const communities = await communityRepository.findByOwner(new mongoose.Types.ObjectId(ownerId));
         if (communities.length === 0) {
             throw new Error('No communities found');
@@ -93,7 +94,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @param location - The location of the community to update
      * @returns The updated community
      */
-    async updateCommunityLocation(communityId: string, location: Location) {
+    async updateCommunityLocation(communityId: string, location: Location): Promise<Community> {
         const updatedCommunity = await communityRepository.updateLocation(new mongoose.Types.ObjectId(communityId), location);
         if (!updatedCommunity) {
             throw new Error('Community not found');
@@ -108,7 +109,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @param domain - The domain of the community to update
      * @returns The updated community
      */
-    async updateCommunityDomain(communityId: string, domain: {domain: string, domainType: DomainType}) {
+    async updateCommunityDomain(communityId: string, domain: {domain: string, domainType: DomainType}): Promise<Community> {
         const updatedCommunity = await communityRepository.updateDomain(new mongoose.Types.ObjectId(communityId), domain);
         if (!updatedCommunity) {
             throw new Error('Community not found');
@@ -123,7 +124,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @param communityId - The id of the community to get admins of
      * @returns The admins of the community
      */
-    async getCommunityAdmins(communityId: string) {
+    async getCommunityAdmins(communityId: string): Promise<User[]> {
         const adminIds = await communityRepository.getAdmins(new mongoose.Types.ObjectId(communityId));
         if (!adminIds) {
             throw new Error('Community not found');
@@ -138,7 +139,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @param userId - The id of the user to add
      * @returns The updated community and user
      */
-    async addUserAsAdmin(communityId: string, userId: string) {
+    async addUserAsAdmin(communityId: string, userId: string): Promise<{ community: Community, user: User }> {
         // Convert IDs once
         const communityObjectId = new mongoose.Types.ObjectId(communityId);
         const userObjectId = new mongoose.Types.ObjectId(userId);
@@ -177,7 +178,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
             // Note: We can't update user cache here as we don't have access to userService
             // The userService will handle its own cache update
 
-            return { community: updatedCommunity, user: updatedUser };
+            return { community: updatedCommunity!, user: updatedUser! };
         }
     }
 
@@ -187,7 +188,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @param adminId - The id of the admin to remove
      * @returns The community with the admin removed
      */
-    async removeUserAsAdmin(communityId: string, userId: string) {
+    async removeUserAsAdmin(communityId: string, userId: string): Promise<{ community: Community, user: User }> {
         // Convert IDs once
         const communityObjectId = new mongoose.Types.ObjectId(communityId);
         const userObjectId = new mongoose.Types.ObjectId(userId);
@@ -226,7 +227,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
             // Note: We can't update user cache here as we don't have access to userService
             // The userService will handle its own cache update
 
-            return { community: updatedCommunity, user: updatedUser };
+            return { community: updatedCommunity!, user: updatedUser! };
         }
     }
 
@@ -237,7 +238,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @param userId - The id of the user to get communities by
      * @returns The communities found
      */
-    async getUserCommunities(userId: string) {
+    async getUserCommunities(userId: string): Promise<Community[]> {
         const user = await userRepository.findById(new mongoose.Types.ObjectId(userId));
         if (!user) {
             throw new Error('User not found');

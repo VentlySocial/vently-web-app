@@ -2,6 +2,7 @@ import { ticketSaleRepository, TicketSaleRepository } from '../mongodb/data-acce
 import mongoose from 'mongoose';
 import { BaseService } from './base-service';
 import { TicketSale, TicketSaleStatus, UpdateTicketSale } from '../mongodb/models/ticket-sale';
+import { contactService } from './contact-service';
 
 export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale, TicketSaleRepository> {
 
@@ -16,6 +17,10 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
             }
             return item;
         };
+        this.postCreate = (item: TicketSale) => {
+            contactService.addPurchase(item.contact_id.toString(), item.id.toString());
+            //TODO: add the sale information to an event
+        }
     }
 
     /**
@@ -23,7 +28,7 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
      * @param eventId - The ID of the event to get ticket sales for
      * @returns The ticket sales found
      */
-    async getEventTicketSales(eventId: string, sortedByStatus: boolean = false) {
+    async getEventTicketSales(eventId: string, sortedByStatus: boolean = false): Promise<TicketSale[]> {
         return ticketSaleRepository.findByEvent(new mongoose.Types.ObjectId(eventId), sortedByStatus);
     }
 
@@ -32,7 +37,7 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
      * @param contactId - The ID of the contact to get ticket sales for
      * @returns The ticket sales found
      */
-    async getContactPurchases(contactId: string, sortedByEventId: boolean = false) {
+    async getContactPurchases(contactId: string, sortedByEventId: boolean = false): Promise<TicketSale[]> {
         return ticketSaleRepository.findByContact(new mongoose.Types.ObjectId(contactId), sortedByEventId);
     }
 
@@ -41,7 +46,7 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
      * @param ids - The IDs of the ticket sales to get
      * @returns The ticket sales found
      */
-    async getManyTicketSalesSortedByEventId(ids: string[]) {
+    async getManyTicketSalesSortedByEventId(ids: string[]): Promise<TicketSale[]> {
         return ticketSaleRepository.findManyByIdSortedByEventId(ids.map(id => new mongoose.Types.ObjectId(id)));
     }
 
@@ -51,7 +56,7 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
      * @param ticketTierId - The ID of the ticket tier to get ticket sales for
      * @returns The ticket sales found
      */
-    async getEventTicketSalesByTicketTier(eventId: string, ticketTierId: string) {
+    async getEventTicketSalesByTicketTier(eventId: string, ticketTierId: string): Promise<TicketSale[]> {
         return ticketSaleRepository.findByEventAndTicketTier(new mongoose.Types.ObjectId(eventId), new mongoose.Types.ObjectId(ticketTierId));
     }
 
@@ -61,8 +66,13 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
      * @param status - The new status of the ticket sale
      * @returns The updated ticket sale
      */
-    async updateTicketSaleStatus(ticketSaleId: mongoose.Types.ObjectId, status: TicketSaleStatus) {
-        return ticketSaleRepository.updateStatus(ticketSaleId, status);
+    async updateTicketSaleStatus(ticketSaleId: mongoose.Types.ObjectId, status: TicketSaleStatus): Promise<TicketSale> {
+        const ticketSale = await ticketSaleRepository.updateStatus(ticketSaleId, status);
+        if (!ticketSale) {
+            throw new Error('Ticket sale not found');
+        }
+        this.updateItemInCache(ticketSale.id, ticketSale);
+        return ticketSale;
     }
 
     /**
@@ -70,7 +80,7 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
      * @param eventId - The ID of the event to get sales stats for
      * @returns The total sales and ticket count for the event
      */
-    async getEventSalesStats(eventId: string) {
+    async getEventSalesStats(eventId: string): Promise<{ totalSales: number, ticketCount: number, averageTicketPrice: number }> {
         const eventObjectId = new mongoose.Types.ObjectId(eventId);
         
         const totalSales = await ticketSaleRepository.getTotalSalesForEvent(eventObjectId);
