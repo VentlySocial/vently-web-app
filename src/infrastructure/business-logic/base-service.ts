@@ -13,6 +13,8 @@ export abstract class BaseService<
     protected cache: LRUCache<string, T>;
     protected cleanCreate: (item: T) => T;
     protected cleanUpdate: (item: U) => U;
+    protected postCreate: (item: T) => void;
+    protected postUpdate: (item: T) => void;
 
     constructor(model: mongoose.Model<T>, repository: R) {
         this.model = model;
@@ -25,6 +27,10 @@ export abstract class BaseService<
         }
         this.cleanUpdate = (item: U) => {
             return item;
+        }
+        this.postCreate = (item: T) =>  void {
+        }
+        this.postUpdate = (item: T) => void {
         }
     }
 
@@ -108,6 +114,7 @@ export abstract class BaseService<
     async createItem(item: T) {
         const createdItem = await this.repository.create(this.cleanCreate(item));
         this.updateItemInCache(createdItem.id, createdItem);
+        this.postCreate(createdItem);
         return createdItem;
     }
 
@@ -149,6 +156,7 @@ export abstract class BaseService<
             throw new Error(`${this.model.modelName} not found`);
         }
         this.updateItemInCache(id, updatedItem);
+        this.postUpdate(updatedItem);
         return updatedItem;
     }
 

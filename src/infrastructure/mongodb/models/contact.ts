@@ -100,6 +100,12 @@ contactSchema.pre('save', function(next) {
     next();
 });
 
+contactSchema.index({
+    community_id: 1,
+    'name.first_name': 'text',
+    'name.last_name': 'text',
+});
+
 //Create and export the model
 export const Contact = createModel<Contact, mongoose.Model<Contact>>('Contact', contactSchema);
 

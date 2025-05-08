@@ -1,125 +1,171 @@
 import { LRUCache } from 'lru-cache';
-import { contactRepository, userRepository } from '../mongodb/data-access';
+import { ContactRepository, contactRepository, userRepository } from '../mongodb/data-access';
 import mongoose from 'mongoose';
-import { Contact } from '../mongodb/models/contact';
+import { Contact, ContactStatus, UpdateContact } from '../mongodb/models/contact';
+import { BaseService } from './base-service';
+import { normalizePhoneNumber } from '../util.ts/phoneNumber';
 
-export class ContactService {
+export class ContactService extends BaseService<Contact, UpdateContact, ContactRepository> {
 
-    private contactCache = new LRUCache<string, Contact>({
-        max: 100000
-    });
-
-    //linking phone numbers to all contact ids that have that phone number
-    // private phoneNumberCache = new LRUCache<string, string[]>({
-    //     max: 100000
-    // });
-
-    async createContact(
-        userId: string,
-        phoneNumber: string,
-        firstName: string,
-        lastName: string,
-        communityIds: string[] = [],
-        notes?: string
-    ) {
-        try {
-        // Check if contact with this phone number already exists for this user
-        const existingContacts = await contactRepository.findByUserId(new mongoose.Types.ObjectId(userId));
-        const isDuplicate = existingContacts.some(contact => contact.phone_number === phoneNumber);
-        
-        if (isDuplicate) {
-            throw new Error('Contact with this phone number already exists');
+    constructor() {
+        super(Contact, contactRepository);
+        this.cleanCreate = (item: Contact) => {
+            item.phone_number = normalizePhoneNumber(item.phone_number);
+            return item;
         }
-
-        // Convert community IDs to ObjectIds
-        const communityObjectIds = communityIds.map(id => new mongoose.Types.ObjectId(id));
-
-        // Create new contact
-        const contact = await contactRepository.create({
-            user: new mongoose.Types.ObjectId(userId),
-            phone_number: phoneNumber,
-            name: {
-            firstName,
-            lastName
-            },
-            communities: communityObjectIds,
-            notes,
-            date_created: new Date()
+        this.cleanUpdate = (item: UpdateContact) => {
+            if (item.phone_number) {
+                item.phone_number = normalizePhoneNumber(item.phone_number);
+            }
+            return item;
+        }
+    }
+    
+    /**
+     * Get contact by name
+     * @param name - The name of the user to get
+     * @returns The contact
+     */
+    async getContactsByName(communityId: string, name: string): Promise<Contact[]> {
+        const contacts = await this.repository.findByName(new mongoose.Types.ObjectId(communityId), name);
+        if (contacts.length === 0) {
+            throw new Error('No contacts found');
+        }
+        contacts.forEach(contact => {
+            this.updateItemInCache(contact.id, contact);
         });
+        return contacts;
+    }
 
+    /**
+     * Get user by phone number
+     * @param phoneNumber - The phone number of the user to get
+     * @returns The user profile
+     */
+    public async getContactsByPhoneNumber(communityId: string, phoneNumber: string): Promise<Contact[]> {
+        const contacts = await this.repository.findByPhoneNumber(new mongoose.Types.ObjectId(communityId), normalizePhoneNumber(phoneNumber));
+        if (contacts.length === 0) {
+            throw new Error('User not found');
+        }
+        contacts.forEach(contact => {
+            this.updateItemInCache(contact.id, contact);
+        });
+        return contacts;
+    }
+
+    /**
+     * Get contacts by community
+     * @param communityIds - The IDs of the communities to get contacts from
+     * @returns The contacts found
+     */
+    async getContactsByCommunity(communityIds: string[]): Promise<Contact[]> {
+        return contactRepository.findByCommunity(communityIds.map(id => new mongoose.Types.ObjectId(id)));
+    }
+
+    /**
+     * Update the contacts phone number 
+     * @param contactId - The ID of the contact to update
+     * @param phoneNumber - The new phone number
+     * @returns The updated contact
+     */
+    async updateContactPhoneNumber(contactId: string, phoneNumber: string): Promise<Contact> {
+        const contact = await contactRepository.updatePhoneNumber(new mongoose.Types.ObjectId(contactId), normalizePhoneNumber(phoneNumber));
+        if (!contact) {
+            throw new Error('Contact not found');
+        }
+        this.updateItemInCache(contact.id, contact);
         return contact;
-        } catch (error) {
-        console.error('Error creating contact:', error);
-        throw error;
+    }
+    
+    /**
+     * Update the contacts name
+     * @param contactId - The ID of the contact to update
+     * @param name - The new name
+     * @returns The updated contact
+     */
+    async updateContactName(contactId: string, name: { firstName: string, lastName: string }): Promise<Contact> {
+        const contact = await contactRepository.updateName(new mongoose.Types.ObjectId(contactId), name);
+        if (!contact) {
+            throw new Error('Contact not found');
         }
+        this.updateItemInCache(contact.id, contact);
+        return contact;
     }
 
-    async getContactById(contactId: string) {
-        return contactRepository.findById(contactId);
-    }
-
-    async getUserContacts(userId: string) {
-        return contactRepository.findByUserId(new mongoose.Types.ObjectId(userId));
-    }
-
-    async searchContacts(userId: string, searchTerm: string) {
-        // Get all user contacts
-        const userContacts = await contactRepository.findByUserId(new mongoose.Types.ObjectId(userId));
-        
-        // Filter by search term (name or phone)
-        if (!searchTerm) return userContacts;
-        
-        const searchRegex = new RegExp(searchTerm, 'i');
-        return userContacts.filter(contact => 
-        searchRegex.test(contact.name.firstName) || 
-        searchRegex.test(contact.name.lastName) || 
-        searchRegex.test(contact.phone_number)
-        );
-    }
-
-    async updateContact(
-        contactId: string,
-        updateData: {
-        firstName?: string;
-        lastName?: string;
-        phoneNumber?: string;
-        notes?: string;
+    /**
+     * Update the contacts image URL
+     * @param contactId - The ID of the contact to update
+     * @param imageURL - The new image URL
+     * @returns The updated contact
+     */
+    async updateContactImageURL(contactId: string, imageURL?: string): Promise<Contact> {
+        const contact = await contactRepository.updateImageURL(new mongoose.Types.ObjectId(contactId), imageURL);
+        if (!contact) {
+            throw new Error('Contact not found');
         }
-    ) {
-        const formattedData: any = {};
-        
-        if (updateData.firstName || updateData.lastName) {
-        formattedData.name = {};
-        if (updateData.firstName) formattedData.name.firstName = updateData.firstName;
-        if (updateData.lastName) formattedData.name.lastName = updateData.lastName;
+        this.updateItemInCache(contact.id, contact);
+        return contact;
+    }
+
+    /**
+     * Update Last Active
+     * @param contactId - The ID of the contact to update
+     * @returns The updated contact
+     */
+    async updateLastActive(contactId: string): Promise<Contact> {
+        const contact = await contactRepository.updateLastActive(new mongoose.Types.ObjectId(contactId));
+        if (!contact) {
+            throw new Error('Contact not found');
         }
-        
-        if (updateData.phoneNumber) {
-        formattedData.phone_number = updateData.phoneNumber;
+        this.updateItemInCache(contact.id, contact);
+        return contact;
+    }
+
+    /**
+     * Add a purchase to a contact
+     * @param contactId - The ID of the contact to update
+     * @param purchaseId - The ID of the purchase to add
+     * @returns The updated contact
+     */
+    async addPurchase(contactId: string, purchaseId: string): Promise<Contact> {
+        const contact = await contactRepository.addPurchase(new mongoose.Types.ObjectId(contactId), [new mongoose.Types.ObjectId(purchaseId)]);
+        if (!contact) {
+            throw new Error('Contact not found');
         }
-        
-        if (updateData.notes !== undefined) {
-        formattedData.notes = updateData.notes;
+        this.updateItemInCache(contact.id, contact);
+        return contact;
+    }
+    
+    /**
+     * Set active status of a contact
+     * @param contactId - The ID of the contact to update
+     * @param active - The new activity status
+     * @returns The updated contact
+     */
+    async setActive(contactId: string, active: boolean): Promise<Contact> {
+        const contact = await contactRepository.setActive(new mongoose.Types.ObjectId(contactId), active);
+        if (!contact) {
+            throw new Error('Contact not found');
         }
-        
-        return contactRepository.updateById(contactId, formattedData);
+        this.updateItemInCache(contact.id, contact);
+        return contact;
     }
 
-    async addContactToCommunity(contactId: string, communityId: string) {
-        return contactRepository.addCommunity(contactId, new mongoose.Types.ObjectId(communityId));
+    /**
+     * Set the status of a contact
+     * @param contactId - The ID of the contact to update
+     * @param status - The new status
+     * @returns The updated contact or null if contact not found
+     */
+    async setStatus(contactId: string, status: ContactStatus): Promise<Contact | null> {
+        const contact = await contactRepository.updateStatus(new mongoose.Types.ObjectId(contactId), status);
+        if (!contact) {
+            throw new Error('Contact not found');
+        }
+        this.updateItemInCache(contact.id, contact);
+        return contact;
     }
-
-    async removeContactFromCommunity(contactId: string, communityId: string) {
-        return contactRepository.removeCommunity(contactId, new mongoose.Types.ObjectId(communityId));
-    }
-
-    async getContactsByCommunity(communityId: string) {
-        return contactRepository.findByCommunity(new mongoose.Types.ObjectId(communityId));
-    }
-
-    async deleteContact(contactId: string) {
-        return contactRepository.deleteById(contactId);
-    }
+    
 }
 
 export const contactService = new ContactService(); 
