@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
-import { TicketSale, UpdateTicketSale } from '../models/ticketsale';
+import { TicketSale, UpdateTicketSale } from '../models/ticket-sale';
 import { BaseRepository } from './base-repository';
-import { TicketSaleStatus } from '../models/ticketsale';
+import { TicketSaleStatus } from '../models/ticket-sale';
 
 export class TicketSaleRepository extends BaseRepository<TicketSale, UpdateTicketSale> {
     constructor() {
@@ -16,10 +16,10 @@ export class TicketSaleRepository extends BaseRepository<TicketSale, UpdateTicke
      * @param sortedByEventId - Whether to sort the ticket sales by event ID
      * @returns The ticket sales found
      */
-    async findManyById(ids: mongoose.Types.ObjectId[], sortedByEventId: boolean = false): Promise<TicketSale[]> {
+    async findManyByIdSortedByEventId(ids: mongoose.Types.ObjectId[]): Promise<TicketSale[]> {
         await this.ensureConnection();
         const query = { _id: { $in: ids } };
-        const options = sortedByEventId ? { sort: { event_id: 1 } } : { };
+        const options = { sort: { event_id: 1 } };
         return this.model.find(query, options);
     }
 

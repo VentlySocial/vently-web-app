@@ -42,6 +42,10 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
     }
 
     /**
+     * TODO: get all ticket sales for a community
+     */
+
+    /**
      * update community image url
      * @param communityId - The id of the community to update
      * @param imageUrl - The url of the image to update

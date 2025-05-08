@@ -1,4 +1,4 @@
-import { TicketSaleStatus } from "../ticketsale";
+import { TicketSaleStatus } from "../ticket-sale";
 import mongoose from "mongoose";
 
 export interface Sale {
