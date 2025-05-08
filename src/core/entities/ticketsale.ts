@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { TicketSaleStatus } from '../../infrastructure/mongodb/models/ticketsale';
+import { TicketSaleStatus } from '../../infrastructure/mongodb/models/ticket-sale';
 import { VentlyObservable } from './base';
 
 export interface TicketSaleEntity {

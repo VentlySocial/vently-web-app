@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
-import { TicketSaleStatus } from './ticketsale';
+import { TicketSaleStatus } from './ticket-sale';
 import { Location } from './sub-models/location';
 import { TicketTier } from './sub-models/ticket-tier';
 import { Sale } from './sub-models/sale';

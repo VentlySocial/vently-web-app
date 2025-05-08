@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 // Import all models
 export * from './contact';
 export * from './event';
-export * from './ticketsale'; 
+export * from './ticket-sale'; 
 export * from './community';
 export * from './user';
 

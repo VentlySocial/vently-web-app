@@ -1,122 +1,75 @@
-import { ticketSaleRepository, eventRepository, userRepository } from '../mongodb/data-access';
+import { ticketSaleRepository, TicketSaleRepository } from '../mongodb/data-access';
 import mongoose from 'mongoose';
+import { BaseService } from './base-service';
+import { TicketSale, TicketSaleStatus, UpdateTicketSale } from '../mongodb/models/ticket-sale';
 
-export class TicketSaleService {
-    async createTicketSale(
-        eventId: string,
-        buyerId: string,
-        sellerId: string,
-        quantity: number,
-        pricePerTicket: number,
-        paymentMethod: string,
-        notes?: string
-    ) {
-        try {
-        // Verify event exists
-        const event = await eventRepository.findById(eventId);
-        if (!event) {
-            throw new Error('Event not found');
-        }
+export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale, TicketSaleRepository> {
 
-        // Calculate total amount
-        const amount = quantity * pricePerTicket;
-
-        // Create new ticket sale
-        const ticketSale = await ticketSaleRepository.create({
-            event: new mongoose.Types.ObjectId(eventId),
-            buyer: new mongoose.Types.ObjectId(buyerId),
-            seller: new mongoose.Types.ObjectId(sellerId),
-            quantity,
-            price_per_ticket: pricePerTicket,
-            amount,
-            payment_method: paymentMethod,
-            status: 'completed', // Default status
-            notes,
-            date_created: new Date()
-        });
-
-        // Add buyer to event attendees
-        await eventRepository.addAttendee(eventId, new mongoose.Types.ObjectId(buyerId));
-
-        return ticketSale;
-        } catch (error) {
-        console.error('Error creating ticket sale:', error);
-        throw error;
-        }
+    constructor() {
+        super(TicketSale, ticketSaleRepository);
+        this.cleanCreate = (item: TicketSale) => {
+            if (!item.price || item.price % 1 !== 0) {
+                throw new Error('Price must be an integer');
+            }
+            if (!item.purchase_info.purchase_date || item.purchase_info.purchase_date % 1 !== 0) {
+                throw new Error('Purchase date must be an integer');
+            }
+            return item;
+        };
     }
 
-    async getTicketSaleById(ticketSaleId: string) {
-        return ticketSaleRepository.findById(ticketSaleId);
+    /**
+     * Get all ticket sales for an event
+     * @param eventId - The ID of the event to get ticket sales for
+     * @returns The ticket sales found
+     */
+    async getEventTicketSales(eventId: string, sortedByStatus: boolean = false) {
+        return ticketSaleRepository.findByEvent(new mongoose.Types.ObjectId(eventId), sortedByStatus);
     }
 
-    async getEventTicketSales(eventId: string) {
-        return ticketSaleRepository.findByEvent(new mongoose.Types.ObjectId(eventId));
+    /**
+     * Get all ticket sales for a contact
+     * @param contactId - The ID of the contact to get ticket sales for
+     * @returns The ticket sales found
+     */
+    async getContactPurchases(contactId: string, sortedByEventId: boolean = false) {
+        return ticketSaleRepository.findByContact(new mongoose.Types.ObjectId(contactId), sortedByEventId);
     }
 
-    async getUserPurchases(userId: string) {
-        return ticketSaleRepository.findByBuyer(new mongoose.Types.ObjectId(userId));
+    /**
+     * Get many ticket sales sorted by event ID
+     * @param ids - The IDs of the ticket sales to get
+     * @returns The ticket sales found
+     */
+    async getManyTicketSalesSortedByEventId(ids: string[]) {
+        return ticketSaleRepository.findManyByIdSortedByEventId(ids.map(id => new mongoose.Types.ObjectId(id)));
     }
 
-    async getUserSales(userId: string) {
-        return ticketSaleRepository.findBySeller(new mongoose.Types.ObjectId(userId));
+    /**
+     * Get all ticket sales for an event and ticket tier
+     * @param eventId - The ID of the event to get ticket sales for
+     * @param ticketTierId - The ID of the ticket tier to get ticket sales for
+     * @returns The ticket sales found
+     */
+    async getEventTicketSalesByTicketTier(eventId: string, ticketTierId: string) {
+        return ticketSaleRepository.findByEventAndTicketTier(new mongoose.Types.ObjectId(eventId), new mongoose.Types.ObjectId(ticketTierId));
     }
 
-    async updateTicketSaleStatus(ticketSaleId: string, status: string) {
-        const validStatuses = ['pending', 'completed', 'refunded', 'cancelled'];
-        
-        if (!validStatuses.includes(status)) {
-        throw new Error(`Invalid status. Must be one of: ${validStatuses.join(', ')}`);
-        }
-        
+    /**
+     * Update the status of a ticket sale
+     * @param ticketSaleId - The ID of the ticket sale to update
+     * @param status - The new status of the ticket sale
+     * @returns The updated ticket sale
+     */
+    async updateTicketSaleStatus(ticketSaleId: mongoose.Types.ObjectId, status: TicketSaleStatus) {
         return ticketSaleRepository.updateStatus(ticketSaleId, status);
     }
 
-    async updateTicketSale(
-        ticketSaleId: string,
-        updateData: {
-        quantity?: number;
-        pricePerTicket?: number;
-        paymentMethod?: string;
-        notes?: string;
-        }
-    ) {
-        const formattedData: any = {};
-        
-        if (updateData.quantity) {
-        formattedData.quantity = updateData.quantity;
-        
-        // If price per ticket is available, recalculate amount
-        if (updateData.pricePerTicket) {
-            formattedData.price_per_ticket = updateData.pricePerTicket;
-            formattedData.amount = updateData.quantity * updateData.pricePerTicket;
-        } else {
-            // Get current price per ticket and recalculate
-            const ticketSale = await ticketSaleRepository.findById(ticketSaleId);
-            if (ticketSale) {
-            formattedData.amount = updateData.quantity * ticketSale.price_per_ticket;
-            }
-        }
-        } else if (updateData.pricePerTicket) {
-        // Only price changed, need to get current quantity
-        formattedData.price_per_ticket = updateData.pricePerTicket;
-        
-        const ticketSale = await ticketSaleRepository.findById(ticketSaleId);
-        if (ticketSale) {
-            formattedData.amount = ticketSale.quantity * updateData.pricePerTicket;
-        }
-        }
-        
-        if (updateData.paymentMethod) {
-        formattedData.payment_method = updateData.paymentMethod;
-        }
-        
-        if (updateData.notes !== undefined) {
-        formattedData.notes = updateData.notes;
-        }
-        
-        return ticketSaleRepository.updateById(ticketSaleId, formattedData);
-    }
-
+    /**
+     * Get the total sales and ticket count for an event
+     * @param eventId - The ID of the event to get sales stats for
+     * @returns The total sales and ticket count for the event
+     */
     async getEventSalesStats(eventId: string) {
         const eventObjectId = new mongoose.Types.ObjectId(eventId);
         
@@ -124,35 +77,10 @@ export class TicketSaleService {
         const ticketCount = await ticketSaleRepository.getTicketCountByEvent(eventObjectId);
         
         return {
-        totalSales,
-        ticketCount,
-        averageTicketPrice: ticketCount > 0 ? totalSales / ticketCount : 0
+            totalSales,
+            ticketCount,
+            averageTicketPrice: ticketCount > 0 ? totalSales / ticketCount : 0
         };
-    }
-
-    async deleteTicketSale(ticketSaleId: string) {
-        // Get ticket sale to find buyer and event
-        const ticketSale = await ticketSaleRepository.findById(ticketSaleId);
-        
-        if (ticketSale && ticketSale.status === 'completed') {
-        // Remove buyer from event attendees if this was their only ticket
-        const buyerTickets = await ticketSaleRepository.findByBuyer(ticketSale.buyer);
-        const otherTicketsForSameEvent = buyerTickets.filter(
-            ticket => ticket._id.toString() !== ticketSaleId && 
-                    ticket.event.toString() === ticketSale.event.toString() &&
-                    ticket.status === 'completed'
-        );
-        
-        if (otherTicketsForSameEvent.length === 0) {
-            // This was their only ticket, remove from attendees
-            await eventRepository.removeAttendee(
-            ticketSale.event.toString(),
-            ticketSale.buyer
-            );
-        }
-        }
-        
-        return ticketSaleRepository.deleteById(ticketSaleId);
     }
 }
 
