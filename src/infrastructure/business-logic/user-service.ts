@@ -24,7 +24,43 @@ export class UserService {
                 this.userCache.set(userId, user);
                 return user;
             }
+            throw new Error('User not found');
         }
+    }
+
+    /**
+     * Get users from cache
+     * @param userIds - The IDs of the users to get
+     * @returns The users found, and the ids that were not found
+     */
+    public async getUsersFromCache(userIds: string[]) {
+        // Get all users from cache in one pass
+        const { users, missingIds } = userIds.reduce((acc, userId) => {
+            const user = this.userCache.get(userId);
+            if (user) {
+                acc.users.push(user);
+            } else {
+                acc.missingIds.push(userId);
+            }
+            return acc;
+        }, { users: [] as User[], missingIds: [] as string[] });
+
+        // If we have missing users, fetch them from DB
+        if (missingIds.length > 0) {
+            const usersFromDb = await userRepository.findByIds(missingIds.map(toMongooseId));
+            
+            // Update cache and add to users array
+            usersFromDb.forEach(user => {
+                this.userCache.set(user.id, user);
+                users.push(user);
+            });
+        }
+
+        // Calculate non-existent users by comparing original IDs with found users
+        const foundIds = new Set(users.map(user => user.id));
+        const nonExistentUsers = userIds.filter(id => !foundIds.has(id));
+
+        return { users, nonExistentUsers };
     }
 
     public updateUserInCache(userId: string, user: User): void {
@@ -35,6 +71,11 @@ export class UserService {
         this.userCache.delete(userId);
     }
 
+    public clearUserCache(): void {
+        this.userCache.clear();
+    }
+    
+    
     /**
      * Create a user
      * @param user - The user to create
@@ -43,7 +84,9 @@ export class UserService {
      */
     async createUser(user: User) {
         user.phone_number = normalizePhoneNumber(user.phone_number);
-        return userRepository.create(user);
+        const createdUser = await userRepository.create(user);
+        this.updateUserInCache(createdUser.id, createdUser);
+        return createdUser;
     }
 
     /**
@@ -53,7 +96,11 @@ export class UserService {
      * TODO: ask brian if we should update cache in instances like this
      */
     async getUserById(userId: string) {
-        return userRepository.findById(toMongooseId(userId));
+        const user = await userRepository.findById(toMongooseId(userId));
+        if (user) {
+            this.updateUserInCache(userId, user);
+        }
+        return user;
     }
 
     /**

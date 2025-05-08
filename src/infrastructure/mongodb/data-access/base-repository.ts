@@ -43,6 +43,10 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
     /**
      * Find multiple documents by ID
      */
+    async findByIds(ids: mongoose.Types.ObjectId[]): Promise<T[]> {
+        await this.ensureConnection();
+        return this.model.find({_id: {$in: ids}});
+    }
 
     /**
      * Find documents by a query
