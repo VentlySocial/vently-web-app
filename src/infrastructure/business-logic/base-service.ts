@@ -11,10 +11,10 @@ export abstract class BaseService<
     protected model: mongoose.Model<T>;
     protected repository: R;
     protected cache: LRUCache<string, T>;
-    protected cleanCreate: (item: T) => T;
-    protected cleanUpdate: (item: U) => U;
-    protected postCreate: (item: T) => void;
-    protected postUpdate: (item: T) => void;
+    protected cleanCreate: (item: T) => Promise<T>;
+    protected cleanUpdate: (item: U) => Promise<U>;
+    protected postCreate: (item: T) => Promise<void>;
+    protected postUpdate: (item: T) => Promise<void>;
 
     constructor(model: mongoose.Model<T>, repository: R) {
         this.model = model;
@@ -23,14 +23,16 @@ export abstract class BaseService<
             max: 100000
         });
         this.cleanCreate = (item: T) => {
-            return item;
+            return Promise.resolve(item);
         }
         this.cleanUpdate = (item: U) => {
-            return item;
+            return Promise.resolve(item);
         }
-        this.postCreate = (item: T) =>  void {
+        this.postCreate = (item: T) =>  {
+            return Promise.resolve();
         }
-        this.postUpdate = (item: T) => void {
+        this.postUpdate = (item: T) => {
+            return Promise.resolve();
         }
     }
 
@@ -112,7 +114,7 @@ export abstract class BaseService<
      * @returns The created item
      */
     async createItem(item: T) {
-        const createdItem = await this.repository.create(this.cleanCreate(item));
+        const createdItem = await this.repository.create(await this.cleanCreate(item));
         this.updateItemInCache(createdItem.id, createdItem);
         this.postCreate(createdItem);
         return createdItem;
@@ -151,7 +153,7 @@ export abstract class BaseService<
      * @returns The updated item
      */
     async updateItem(id: string, item: U) {
-        const updatedItem = await this.repository.updateById(toMongooseId(id), this.cleanUpdate(item));
+        const updatedItem = await this.repository.updateById(toMongooseId(id), await this.cleanUpdate(item));
         if (!updatedItem) {
             throw new Error(`${this.model.modelName} not found`);
         }
