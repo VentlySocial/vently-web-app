@@ -12,6 +12,8 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
         super(Event, eventRepository);
     }
 
+    //TODO: go over service interactions
+
     /**
      * Search for events by name
      * @param searchText - The text to search for in name and description
