@@ -4,6 +4,7 @@ import { TicketSaleStatus } from './ticket-sale';
 import { Location } from './sub-models/location';
 import { TicketTier } from './sub-models/ticket-tier';
 import { Sale } from './sub-models/sale';
+
 export enum EventStatus {
   //if unitialized, we can default to unknown
   UNKNOWN = 'unknown',
@@ -164,10 +165,6 @@ const eventSchema = new Schema<Event>({
       required: true,
       ref: 'Contact',
     },
-    name: {
-      type: String,
-      required: true,
-    },
     status: {
       type: String,
       required: true,
@@ -189,6 +186,11 @@ eventSchema.index({
   status: 1, 
   'event_times.end_date': -1,
   'event_times.start_date': 1 
+});
+
+eventSchema.index({
+  name: 'text',
+  description: 'text',
 });
 
 // Create and export the model

@@ -9,15 +9,15 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
 
     constructor() {
         super(Contact, contactRepository);
-        this.cleanCreate = (item: Contact) => {
+        this.cleanCreate = async (item: Contact): Promise<Contact> => {
             item.phone_number = normalizePhoneNumber(item.phone_number);
-            return item;
+            return Promise.resolve(item);
         }
-        this.cleanUpdate = (item: UpdateContact) => {
+        this.cleanUpdate = async (item: UpdateContact): Promise<UpdateContact> => {
             if (item.phone_number) {
                 item.phone_number = normalizePhoneNumber(item.phone_number);
             }
-            return item;
+            return Promise.resolve(item);
         }
     }
     

@@ -3,7 +3,7 @@ import { Event, EventStatus, UpdateEvent } from '../models/event';
 import { BaseRepository } from './base-repository';
 import { TicketTier } from '../models/sub-models/ticket-tier';
 import { Sale } from '../models/sub-models/sale';
-
+import { TicketSaleStatus } from '../models/ticket-sale';
 export class EventRepository extends BaseRepository<Event, UpdateEvent> {
     constructor() {
         super(Event);
@@ -35,23 +35,28 @@ export class EventRepository extends BaseRepository<Event, UpdateEvent> {
     }
 
     /**
-     * Find by event name
-     * @param name - The name of the event to find
+     * Find events by searching name and description
+     * @param searchText - The text to search for in name and description
      * @param communityId - The optional ID of the community to find the event by
-     * @returns The event found
+     * @returns The events found
      */
-    async findByName(name: string, communityId?: mongoose.Types.ObjectId): Promise<Event[] | null> {
+    async findByNameOrDescription(searchText: string, communityId?: mongoose.Types.ObjectId): Promise<Event[]> {
         await this.ensureConnection();
-        if (communityId) {
-            return this.model.find(
-                { $text: { $search: name }, community: communityId },
-                { score: { $meta: "textScore" } }
-            ).sort({ score: { $meta: "textScore" } })
-        }
-        return this.model.find(
-            { $text: { $search: name } },
-            { score: { $meta: "textScore" } }
-        ).sort({ score: { $meta: "textScore" } });
+        
+        // Create the base query with regex search on both name and description
+        const textSearchQuery = {
+            $or: [
+                { name: { $regex: searchText, $options: 'i' } },
+                { description: { $regex: searchText, $options: 'i' } }
+            ]
+        };
+        
+        // Add community filter if provided
+        const query = communityId 
+            ? { ...textSearchQuery, community: communityId }
+            : textSearchQuery;
+        
+        return this.model.find(query);
     }
 
     /**
@@ -90,17 +95,6 @@ export class EventRepository extends BaseRepository<Event, UpdateEvent> {
     async findByCommunityAndStatus(communityId: mongoose.Types.ObjectId, status: EventStatus): Promise<Event[]> {
         await this.ensureConnection();
         return this.model.find({ community: communityId, status: status });
-    }
-
-    /**
-     * Get ticket tiers for an event
-     * @param eventId - The ID of the event to get ticket tiers for
-     * @returns The ticket tiers found
-     */
-    async getTicketTiers(eventId: mongoose.Types.ObjectId): Promise<TicketTier[] | null> {
-        await this.ensureConnection();
-        const event = await this.model.findById(eventId);
-        return event?.ticket_tiers || null;
     }
 
     /**
@@ -204,7 +198,7 @@ export class EventRepository extends BaseRepository<Event, UpdateEvent> {
      * @param ticketTier - The ticket tier to update
      * @returns The updated event
      */
-    async updateTicketTier(eventId: mongoose.Types.ObjectId, ticketTierId: mongoose.Types.ObjectId, ticketTier: TicketTier): Promise<Event | null> {
+    async updateTicketTier(eventId: mongoose.Types.ObjectId, ticketTierId: string, ticketTier: TicketTier): Promise<Event | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(eventId, { $set: { "ticket_tiers.$[tier]": ticketTier } }, { arrayFilters: [{ "tier.id": ticketTierId }], new: true });
     }
@@ -226,7 +220,7 @@ export class EventRepository extends BaseRepository<Event, UpdateEvent> {
      * @param ticketTierId - The ID of the ticket tier to remove
      * @returns The updated event
      */
-    async removeTicketTier(eventId: mongoose.Types.ObjectId, ticketTierId: mongoose.Types.ObjectId): Promise<Event | null> {
+    async removeTicketTier(eventId: mongoose.Types.ObjectId, ticketTierId: string): Promise<Event | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(eventId, { $pull: { ticket_tiers: { id: ticketTierId } } }, { new: true });
     }
@@ -243,15 +237,16 @@ export class EventRepository extends BaseRepository<Event, UpdateEvent> {
     }
 
     /**
-     * Remove a sale from an event
-     * @param eventId - The ID of the event to remove the sale from
-     * @param saleId - The ID of the sale to remove
+     * Change status of a sale
+     * @param eventId - The ID of the event to change the sale status of
+     * @param saleId - The ID of the sale to change the status of
+     * @param status - The new status for the sale
      * @returns The updated event
      * -note potentially this should not be used to keep data, but it may be used when a sale is refunded
      */
-    async removeSale(eventId: mongoose.Types.ObjectId, saleId: mongoose.Types.ObjectId): Promise<Event | null> {
+    async changeSaleStatus(eventId: mongoose.Types.ObjectId, saleId: mongoose.Types.ObjectId, status: TicketSaleStatus): Promise<Event | null> {
         await this.ensureConnection();
-        return this.model.findByIdAndUpdate(eventId, { $pull: { sales: { id: saleId } } }, { new: true });
+        return this.model.findByIdAndUpdate(eventId, { $set: { "sales.$[sale].status": status } }, { arrayFilters: [{ "sale.ticket_sale_id": saleId }], new: true });
     }
 }
 

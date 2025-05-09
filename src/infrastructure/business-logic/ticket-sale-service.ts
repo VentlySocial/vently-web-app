@@ -1,25 +1,44 @@
-import { ticketSaleRepository, TicketSaleRepository } from '../mongodb/data-access';
+import { eventRepository, ticketSaleRepository, TicketSaleRepository } from '../mongodb/data-access';
 import mongoose from 'mongoose';
 import { BaseService } from './base-service';
 import { TicketSale, TicketSaleStatus, UpdateTicketSale } from '../mongodb/models/ticket-sale';
 import { contactService } from './contact-service';
-
+import { eventService } from './event-service';
+import { Sale } from '../mongodb/models/sub-models/sale';
 export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale, TicketSaleRepository> {
 
     constructor() {
         super(TicketSale, ticketSaleRepository);
-        this.cleanCreate = (item: TicketSale) => {
+        this.cleanCreate = async (item: TicketSale): Promise<TicketSale> => {
             if (!item.price || item.price % 1 !== 0) {
                 throw new Error('Price must be an integer');
             }
             if (!item.purchase_info.purchase_date || item.purchase_info.purchase_date % 1 !== 0) {
                 throw new Error('Purchase date must be an integer');
             }
+            if (!item.event_id) {
+                throw new Error('Event ID is required');
+            }
+            const eventExists = await eventRepository.exists(item.event_id);
+            if (!eventExists) {
+                throw new Error('Event not found');
+            }
             return item;
         };
-        this.postCreate = (item: TicketSale) => {
+        this.postCreate = async (item: TicketSale): Promise<void> => {
             contactService.addPurchase(item.contact_id.toString(), item.id.toString());
             //TODO: add the sale information to an event
+            const eventSale = {
+                ticket_sale_id: item.id,
+                contact_id: item.contact_id,
+                status: item.status,
+                ticket_tier_id: item.ticket_tier_id
+            } as Sale;
+            const event = await eventRepository.addSale(new mongoose.Types.ObjectId(item.event_id), eventSale);
+            if (!event) {
+                throw new Error(`Event ${item.event_id} not found`);
+            }
+            eventService.updateItemInCache(item.event_id.toString(), event);
         }
     }
 
@@ -71,6 +90,11 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
         if (!ticketSale) {
             throw new Error('Ticket sale not found');
         }
+        const event = await eventRepository.changeSaleStatus(new mongoose.Types.ObjectId(ticketSale.event_id), new mongoose.Types.ObjectId(ticketSale.id), status);
+        if (!event) {
+            throw new Error(`Event ${ticketSale.event_id} not found`);
+        }
+        eventService.updateItemInCache(ticketSale.event_id.toString(), event);
         this.updateItemInCache(ticketSale.id, ticketSale);
         return ticketSale;
     }

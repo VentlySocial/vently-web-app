@@ -100,4 +100,14 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
         await this.ensureConnection();
         return this.model.countDocuments(query);
     }
+
+    /**
+     * Find out if a document exists by id
+     * @param id - The ID of the document to check
+     * @returns True if the document exists, false otherwise
+     */
+    async exists(id: mongoose.Types.ObjectId): Promise<boolean> {
+        await this.ensureConnection();
+        return this.model.exists({_id: id}) !== null;
+    }
 } 

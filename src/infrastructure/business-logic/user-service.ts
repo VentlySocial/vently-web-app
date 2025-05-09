@@ -9,15 +9,15 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
 
     constructor() {
         super(User, userRepository);
-        this.cleanCreate = (item: User) => {
+        this.cleanCreate = async (item: User): Promise<User> => {
             item.phone_number = normalizePhoneNumber(item.phone_number);
-            return item;
+            return Promise.resolve(item);
         }
-        this.cleanUpdate = (item: UpdateUser) => {
+        this.cleanUpdate = async (item: UpdateUser): Promise<UpdateUser> => {
             if (item.phone_number) {
                 item.phone_number = normalizePhoneNumber(item.phone_number);
             }
-            return item;
+            return Promise.resolve(item);
         }
     }
 
