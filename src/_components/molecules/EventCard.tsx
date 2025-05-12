@@ -50,9 +50,8 @@ const EventCard: React.FC<EventCardProps> = ({ event }) => {
     <Card
       sx={{
         bgcolor: "#1f2a3d",
-        height: "auto",
-        width: "100%",
-        maxWidth: "476px",
+        height: "541px",
+        width: "363px",
         position: "relative",
       }}
     >

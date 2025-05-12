@@ -4,8 +4,8 @@ import { useState } from "react";
     Had to move to be a client component to avoid hydration errors
 */
 
-import NavBar from "../organisms/NavBar";
-import SideBar from "../organisms/SideBar";
+import NavBar from "../organisms/Navbar";
+import SideBar from "../organisms/Sidebar";
 import { Box } from "@mui/material";
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {

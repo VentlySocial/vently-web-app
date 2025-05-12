@@ -10,7 +10,7 @@ import {
 import MenuIcon from "@mui/icons-material/Menu";
 import React from "react";
 
-import CommunityHeader from "../molecules/CommunityHeader";
+import CommunityHeader from "../molecules/Communityheader";
 import UserAvatar from "../atoms/UserAvatar";
 
 const NavBar = () => {

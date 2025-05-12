@@ -84,21 +84,22 @@ const EventCardDetails = ({ event, textColor }: EventCardDetailsProps) => {
         
     return (
         <Stack spacing={4}>
-            {event.image ? (
-            <CardMedia
-                component="img"
-                height="164px"
-                //TODO: fetch image from backend
-                image={event.image}
-                alt={event.title}
-            />
+            {event.imageURL ? (
+                <CardMedia
+                    component="img"
+                    height="full"
+                    //TODO: fetch image from backend
+                    image={event.imageURL}
+                    alt={event.title}
+                />
             ) : (
-            <Box
-                height="327px"
-                bgcolor="#2f3b52"
-                borderRadius={1}
-                border="1px solid rgba(255, 255, 255, 0.12)"
-            />
+                <Box
+                    height="full"
+                    width="full"
+                    bgcolor="#2f3b52"
+                    borderRadius={1}
+                    border="1px solid rgba(255, 255, 255, 0.12)"
+                />
             )}
 
             {isLive && (
