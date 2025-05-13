@@ -23,7 +23,6 @@ export interface Contact extends Document {
     //The source of the contact, e.g. "website", "email", "phone", "social media", etc.
     //add back later or just add data to a spreadsheet for Gargi/Nick
     // source: string;
-    active: boolean;
     status: ContactStatus;
 }
 

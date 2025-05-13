@@ -11,6 +11,7 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
         super(User, userRepository);
         this.cleanCreate = async (item: User): Promise<User> => {
             item.phone_number = normalizePhoneNumber(item.phone_number);
+            item.image_url = item.image_url || null;
             return Promise.resolve(item);
         }
         this.cleanUpdate = async (item: UpdateUser): Promise<UpdateUser> => {
@@ -31,9 +32,6 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
         if (users.length === 0) {
             throw new Error('No users found');
         }
-        users.forEach(user => {
-            this.updateItemInCache(user.id, user);
-        });
         return users;
     }
 
@@ -47,9 +45,6 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
         if (users.length === 0) {
             throw new Error('User not found');
         }
-        users.forEach(user => {
-            this.updateItemInCache(user.id, user);
-        });
         return users;
     }
 
@@ -64,7 +59,6 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
         if (!updatedUser) {
             throw new Error('User not found');
         }
-        this.updateItemInCache(userId, updatedUser);
         return updatedUser;
     }
 
@@ -82,7 +76,6 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
         if (!updatedUser) {
             throw new Error('User not found');
         }
-        this.updateItemInCache(userId, updatedUser);
         return updatedUser;
     }
 
@@ -97,7 +90,6 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
         if (!updatedUser) {
             throw new Error('User not found');
         }
-        this.updateItemInCache(userId, updatedUser);
         return updatedUser;
     }
     
@@ -111,9 +103,6 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
      */
     async addUserToCommunity(userId: string, communityId: string): Promise<User | null> {
         const { user, community } = await communityService.addUserAsAdmin(userId, communityId);
-        if (user instanceof User) {
-            this.updateItemInCache(userId, user);
-        }
         return user;
     }
 
@@ -123,12 +112,8 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
      * @param communityId - The id of the community to add the user to
      * @returns The updated user
      */
-
     async removeUserFromCommunity(userId: string, communityId: string): Promise<User | null> {
         const { user, community } = await communityService.removeUserAsAdmin(userId, communityId);
-        if (user instanceof User) {
-            this.updateItemInCache(userId, user);
-        }
         return user;
     }
 

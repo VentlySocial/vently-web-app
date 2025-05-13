@@ -15,7 +15,7 @@ export enum EventStatus {
 export interface Event extends Document {
   community_id: mongoose.Types.ObjectId;
   name: string;
-  image_url: string | null;
+  image_url?: string;
   description: string;
   event_times: {
     //Date object will include day and time
