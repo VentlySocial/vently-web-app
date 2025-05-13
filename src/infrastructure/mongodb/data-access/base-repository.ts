@@ -2,7 +2,7 @@ import mongoose, { Document, Model } from 'mongoose';
 import { connectToDatabase } from '../mongo-db-connection';
 
 export abstract class BaseRepository<T extends mongoose.Document, U extends Partial<T>> {
-    protected model: mongoose.Model<T>;
+    private model: mongoose.Model<T>;
 
     /**
      * Constructor for the BaseRepository class
@@ -23,11 +23,22 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      * Create a new document
      * @param data - The data to create the document with
      * @returns The created document
+     * @throws Error if validation fails or database operation fails
      */
-    async create(data: Partial<T>): Promise<T> {
+    async create(data: T): Promise<T> {
         await this.ensureConnection();
         const document = new this.model(data);
         return document.save();
+    }
+
+    /**
+     * Create multiple documents in a single operation
+     * @param dataArray - Array of data to create documents with
+     * @returns The created documents
+     */
+    async createMany(dataArray: T[]): Promise<T[]> {
+        await this.ensureConnection();
+        return this.model.insertMany(dataArray);
     }
 
     /**
@@ -71,6 +82,42 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
     }
 
     /**
+     * Find documents with pagination
+     * @param query - The query to find the documents with
+     * @param page - The page number (1-based)
+     * @param limit - The number of documents per page
+     * @param sort - The sort criteria
+     * @returns Object containing documents and pagination metadata
+     */
+    async findPaginated(query: any = {}, page: number = 1, limit: number = 10, sort: any = {}): Promise<{
+        data: T[];
+        pagination: {
+            total: number;
+            page: number;
+            limit: number;
+            pages: number;
+        }
+    }> {
+        await this.ensureConnection();
+        
+        const skip = (page - 1) * limit;
+        const [data, total] = await Promise.all([
+            this.model.find(query).sort(sort).skip(skip).limit(limit).lean(),
+            this.model.countDocuments(query)
+        ]);
+        
+        return {
+            data: data as T[],
+            pagination: {
+                total,
+                page,
+                limit,
+                pages: Math.ceil(total / limit)
+            }
+        };
+    }
+
+    /**
      * Update a document by ID
      * @param id - The ID of the document to update
      * @param updateData - The data to update the document with
@@ -82,6 +129,24 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
     }
 
     /**
+     * Update multiple documents matching a query
+     * @param query - The query to match documents
+     * @param updateData - The data to update the documents with
+     * @returns The update result with matchedCount and modifiedCount
+     */
+    async updateMany(query: any, updateData: Partial<U>): Promise<{
+        matchedCount: number;
+        modifiedCount: number;
+    }> {
+        await this.ensureConnection();
+        const result = await this.model.updateMany(query, updateData as Partial<T>);
+        return {
+            matchedCount: result.matchedCount,
+            modifiedCount: result.modifiedCount
+        };
+    }
+
+    /**
      * Delete a document by ID
      * @param id - The ID of the document to delete
      * @returns The deleted document
@@ -89,6 +154,17 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
     async deleteById(id: mongoose.Types.ObjectId): Promise<T | null> {
         await this.ensureConnection();
         return this.model.findByIdAndDelete(id);
+    }
+
+    /**
+     * Delete multiple documents matching a query
+     * @param query - The query to match documents to delete
+     * @returns The number of documents deleted
+     */
+    async deleteMany(query: any): Promise<number> {
+        await this.ensureConnection();
+        const result = await this.model.deleteMany(query);
+        return result.deletedCount || 0;
     }
 
     /**
@@ -109,5 +185,21 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
     async exists(id: mongoose.Types.ObjectId): Promise<boolean> {
         await this.ensureConnection();
         return this.model.exists({_id: id}) !== null;
+    }
+
+    /**
+     * Perform an atomic update operation (findOneAndUpdate)
+     * @param query - The query to find the document
+     * @param updateData - The data to update the document with
+     * @param options - Options for the operation
+     * @returns The updated document
+     */
+    async findOneAndUpdate(
+        query: any, 
+        updateData: Partial<U>, 
+        options: { new?: boolean; upsert?: boolean } = { new: true }
+    ): Promise<T | null> {
+        await this.ensureConnection();
+        return this.model.findOneAndUpdate(query, updateData as Partial<T>, options);
     }
 } 

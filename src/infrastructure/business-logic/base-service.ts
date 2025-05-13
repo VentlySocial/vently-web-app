@@ -12,8 +12,8 @@ export abstract class BaseService<
     protected repository: R;
     protected cache: LRUCache<string, T>;
     protected cleanCreate: (item: T) => Promise<T>;
-    protected cleanUpdate: (item: U) => Promise<U>;
     protected postCreate: (item: T) => Promise<void>;
+    protected cleanUpdate: (item: U) => Promise<U>;
     protected postUpdate: (item: T) => Promise<void>;
 
     constructor(model: mongoose.Model<T>, repository: R) {
@@ -146,6 +146,8 @@ export abstract class BaseService<
         return items;
     }
 
+    //retrieve most recent by mongo, update the item, then save
+    //Do by the service
     /**
      * Update item
      * @param id - The id of the item to update

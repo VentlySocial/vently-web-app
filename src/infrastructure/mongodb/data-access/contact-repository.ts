@@ -15,21 +15,7 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      */
     async findByPhoneNumber(communityId: mongoose.Types.ObjectId, phoneNumber: string): Promise<Contact[]> {
         await this.ensureConnection();
-        return this.model.find({ community_id: communityId, phone_number: phoneNumber });
-    }
-
-    /**
-     * Find contacts by name (partial match)
-     * Results are sorted by relevance (best matches first)
-     * @param name - The name to find contacts by
-     * @returns The contacts found
-     */
-    async findByName(communityId: mongoose.Types.ObjectId, name: string): Promise<Contact[]> {
-        await this.ensureConnection();
-        return this.model.find(
-            { community_id: communityId, $text: { $search: name } },
-            { score: { $meta: "textScore" } }
-        ).sort({ score: { $meta: "textScore" } });
+        return this.find({ community_id: communityId, phone_number: phoneNumber });
     }
 
     /**
@@ -42,20 +28,8 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
         await this.ensureConnection();
         const query = { community_id: { $in: communityIds } };
         const options = sorted ? { sort: { last_active: -1 } } : {};
-        return this.model.find(query, options);
+        return this.find(query, options);
     }
-
-    /**
-     * Get all purchases for this contact
-     * @param contactId - The ID of the contact to get purchases for
-     * @returns The purchases for the contact
-     */
-    async getPurchases(contactId: mongoose.Types.ObjectId): Promise<mongoose.Types.ObjectId[]> {
-        await this.ensureConnection();
-        const contact = await this.model.findById(contactId).select('purchases');
-        return contact?.purchases || [];
-    }
-
 
     //UPDATE OPERATIONS
     /**
@@ -67,10 +41,9 @@ export class ContactRepository extends BaseRepository<Contact, UpdateContact> {
      */
     async updateImageURL(contactId: mongoose.Types.ObjectId, imageURL?: string): Promise<Contact | null> {
         await this.ensureConnection();
-        return this.model.findByIdAndUpdate(
+        return this.updateById(
             contactId,
             { image_url: imageURL || null },
-            { new: true }
         );
     }
 
