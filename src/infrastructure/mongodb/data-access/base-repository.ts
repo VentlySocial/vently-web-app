@@ -1,4 +1,4 @@
-import mongoose, { Document, Model } from 'mongoose';
+import mongoose from 'mongoose';
 import { connectToDatabase } from '../mongo-db-connection';
 
 export abstract class BaseRepository<T extends mongoose.Document, U extends Partial<T>> {
@@ -65,9 +65,13 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      * @param options - The options to find the documents with
      * @returns The documents found
      */
-    async find(query: any = {}, options: any = {}): Promise<T[]> {
+    async find(
+        query: mongoose.FilterQuery<T> = {}, 
+        options: mongoose.QueryOptions = {}, 
+        sort: mongoose.SortOrder = {}
+    ): Promise<T[]> {
         await this.ensureConnection();
-        const docs = await this.model.find(query, null, options).lean();
+        const docs = await this.model.find(query, null, options).sort(sort).lean();
         return docs as T[];
     }
 
@@ -76,7 +80,7 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      * @param query - The query to find the document with
      * @returns The document found
      */
-    async findOne(query: any): Promise<T | null> {
+    async findOne(query: mongoose.FilterQuery<T> = {}): Promise<T | null> {
         await this.ensureConnection();
         return this.model.findOne(query);
     }
@@ -89,7 +93,7 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      * @param sort - The sort criteria
      * @returns Object containing documents and pagination metadata
      */
-    async findPaginated(query: any = {}, page: number = 1, limit: number = 10, sort: any = {}): Promise<{
+    async findPaginated(query: mongoose.FilterQuery<T> = {}, page: number = 1, limit: number = 10, sort: mongoose.SortOrder = {}): Promise<{
         data: T[];
         pagination: {
             total: number;
@@ -134,7 +138,7 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      * @param updateData - The data to update the documents with
      * @returns The update result with matchedCount and modifiedCount
      */
-    async updateMany(query: any, updateData: Partial<U>): Promise<{
+    async updateMany(query: mongoose.FilterQuery<T> = {}, updateData: Partial<U>[]): Promise<{
         matchedCount: number;
         modifiedCount: number;
     }> {
@@ -161,7 +165,7 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      * @param query - The query to match documents to delete
      * @returns The number of documents deleted
      */
-    async deleteMany(query: any): Promise<number> {
+    async deleteMany(query: mongoose.FilterQuery<T> = {}): Promise<number> {
         await this.ensureConnection();
         const result = await this.model.deleteMany(query);
         return result.deletedCount || 0;
@@ -172,7 +176,7 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      * @param query - The query to count the documents with
      * @returns The number of documents matching the query
      */
-    async count(query: any = {}): Promise<number> {
+    async count(query: mongoose.FilterQuery<T> = {}): Promise<number> {
         await this.ensureConnection();
         return this.model.countDocuments(query);
     }
@@ -195,7 +199,7 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      * @returns The updated document
      */
     async findOneAndUpdate(
-        query: any, 
+        query: mongoose.FilterQuery<T> = {}, 
         updateData: Partial<U>, 
         options: { new?: boolean; upsert?: boolean } = { new: true }
     ): Promise<T | null> {

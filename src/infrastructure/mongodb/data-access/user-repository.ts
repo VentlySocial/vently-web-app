@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import { User, UpdateUser } from '../models/user';
 import { BaseRepository } from './base-repository';
 import { Community } from '../models/community';

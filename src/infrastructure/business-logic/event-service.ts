@@ -1,10 +1,7 @@
 import { EventRepository, eventRepository } from '../mongodb/data-access/event-repository';
 import mongoose from 'mongoose';
-import { UpdateEvent, Event, EventStatus } from '../mongodb/models/event';
+import { UpdateEvent, Event } from '../mongodb/models/event';
 import { BaseService } from './base-service';
-import { Sale } from '../mongodb/models/sub-models/sale';
-import { TicketSale, TicketSaleStatus } from '../mongodb/models/ticket-sale';
-import { ticketSaleService } from './ticket-sale-service';
 import { TicketTier } from '../mongodb/models/sub-models/ticket-tier';
 export class EventService extends BaseService<Event, UpdateEvent, EventRepository> {
 

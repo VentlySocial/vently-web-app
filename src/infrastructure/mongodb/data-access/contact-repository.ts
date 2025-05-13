@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Contact, ContactStatus, UpdateContact } from '../models/contact';
+import { Contact, UpdateContact } from '../models/contact';
 import { BaseRepository } from './base-repository';
 
 export class ContactRepository extends BaseRepository<Contact, UpdateContact> {

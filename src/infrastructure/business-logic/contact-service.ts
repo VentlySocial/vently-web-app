@@ -1,5 +1,4 @@
-import { LRUCache } from 'lru-cache';
-import { ContactRepository, contactRepository, userRepository } from '../mongodb/data-access';
+import { ContactRepository, contactRepository } from '../mongodb/data-access';
 import mongoose from 'mongoose';
 import { Contact, ContactStatus, UpdateContact } from '../mongodb/models/contact';
 import { BaseService } from './base-service';
