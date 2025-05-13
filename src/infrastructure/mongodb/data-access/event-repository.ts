@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Event, EventStatus, UpdateEvent } from '../models/event';
+import { Event, UpdateEvent } from '../models/event';
 import { BaseRepository } from './base-repository';
 export class EventRepository extends BaseRepository<Event, UpdateEvent> {
     constructor() {
