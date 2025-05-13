@@ -7,6 +7,13 @@ export enum DomainType {
     TOP_LEVEL_DOMAIN = 'top_level_domain',
 }
 
+export enum ActiveStatus {
+    UNKNOWN = 'unknown',
+    ACTIVE = 'active',
+    PENDING = 'pending',
+    INACTIVE = 'inactive',
+}
+
 export interface Community extends Document {
     name: string;
     image_url: string | null;
@@ -30,6 +37,7 @@ export interface Community extends Document {
     //Date created in milliseconds since epoch, since it is for record keeping
     date_created: number;
     admins: [mongoose.Types.ObjectId];
+    activeStatus: ActiveStatus;
 }
 
 const communitySchema = new Schema<Community>({
@@ -102,6 +110,12 @@ const communitySchema = new Schema<Community>({
         required: true,
         ref: 'User',
         default: [],
+    },
+    activeStatus: {
+        type: String,
+        required: true,
+        enum: ActiveStatus,
+        default: ActiveStatus.UNKNOWN,
     },
 }, { timestamps: true });
 
