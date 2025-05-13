@@ -72,15 +72,24 @@ export abstract class BaseService<
     //Do by the service
     /**
      * Update item
-     * @param id - The id of the item to update
-     * @param item - The item to update
-     * @returns The updated item
+     * @param items - The items to update
+     * @returns The updated items
      */
-    async updateItem(id: string, items: U[]) {
+    async updateItems(items: U[]) {
         const cleanedItems = await this.cleanUpdate(items);
-        const updatedItems = await this.repository.updateById(toMongooseId(id), cleanedItems);
-        this.postUpdate(updatedItems);
-        return updatedItems;
+        let updates = [] as Array<Partial<U> & { _id: mongoose.Types.ObjectId }>;
+        cleanedItems.forEach(item => {
+            if (!item._id) {
+                throw new Error(`${this.model.modelName} id is required`);
+            }
+            updates.push({
+                _id: toMongooseId(item._id.toString()),
+                ...item
+            });
+        });
+        const updatedItems = await this.repository.updateManyById(updates);
+        this.postUpdate(updatedItems.updatedDocuments);
+        return updatedItems.updatedDocuments;
     }
 
     /**
@@ -93,7 +102,6 @@ export abstract class BaseService<
         if (!deletedItem) {
             throw new Error(`${this.model.modelName} not found`);
         }
-        this.removeItemFromCache(id);
         return deletedItem;
     }
 }

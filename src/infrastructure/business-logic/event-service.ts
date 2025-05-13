@@ -26,8 +26,8 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
      * @param communityId - The ID of the community to get events for
      * @returns The events found
      */
-    async getCommunityEvents(communityId: string, sortedByStatus: boolean = false, sortedByDate: boolean = false): Promise<Event[]> {
-        return eventRepository.findByCommunity(new mongoose.Types.ObjectId(communityId), sortedByStatus, sortedByDate);
+    async getCommunityEvents(communityId: string): Promise<Event[]> {
+        return eventRepository.findByCommunity(new mongoose.Types.ObjectId(communityId));
     }
 
     /**
@@ -37,12 +37,13 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
      * @returns The updated event
      */
     async addEventTicketTier(eventId: string, ticketTier: TicketTier): Promise<Event> {
-        ticketTier.id = new mongoose.Types.ObjectId().toString();  
-        const event = await eventRepository.addTicketTier(new mongoose.Types.ObjectId(eventId), ticketTier);
+        ticketTier.id = new mongoose.Types.ObjectId().toString();
+        const event = await eventRepository.findById(new mongoose.Types.ObjectId(eventId));
         if (!event) {
             throw new Error(`Event ${eventId} not found`);
         }
-        this.updateItemInCache(eventId, event);
+        event.ticket_tiers.push(ticketTier);
+        await event.save();
         return event;
     }
 
@@ -53,21 +54,13 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
      * @returns The updated event
      */
     async removeEventTicketTier(eventId: string, ticketTierId: string): Promise<Event> {
-        const event = await eventRepository.removeTicketTier(new mongoose.Types.ObjectId(eventId), ticketTierId);
+        const event = await eventRepository.findById(new mongoose.Types.ObjectId(eventId));
         if (!event) {
             throw new Error(`Event ${eventId} not found`);
         }
-        this.updateItemInCache(eventId, event);
+        event.ticket_tiers = event.ticket_tiers.filter(tier => tier.id !== ticketTierId);
+        await event.save();
         return event;
-    }
-
-    /**
-     * Delete Event
-     * @param eventId - The ID of the event to delete
-     * @returns The deleted event
-     */
-    async deleteEvent(eventId: string) {
-        return eventRepository.deleteById(new mongoose.Types.ObjectId(eventId));
     }
 }
 

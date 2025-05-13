@@ -132,4 +132,4 @@ communitySchema.index({ name: 'text' });
 
 export const Community = createModel<Community, mongoose.Model<Community>>('Community', communitySchema);
 
-export type UpdateCommunity = Partial<Omit<Community, '_id' | 'date_created'>>
+export type UpdateCommunity = Partial<Omit<Community, 'date_created'>>

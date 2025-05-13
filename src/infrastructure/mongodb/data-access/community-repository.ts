@@ -9,21 +9,6 @@ export class CommunityRepository extends BaseRepository<Community, UpdateCommuni
         super(Community);
     }
 
-    //READ OPERATIONS
-    /**
-     * Find a community by name
-     * @param name - The name of the community to find
-     * @returns The community found
-     */
-    async findByName(name: string): Promise<Community[]> {
-        await this.ensureConnection();
-        return this.find(
-            { $text: { $search: name } },
-            { score: { $meta: "textScore" } },
-            { sort: { score: { $meta: "textScore" } } }
-        );
-    }
-
     /**
      * Find communities by creator
      * @param ownerId - The ID of the creator to find communities by

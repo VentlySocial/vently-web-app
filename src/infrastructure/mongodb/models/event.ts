@@ -196,4 +196,4 @@ eventSchema.index({
 // Create and export the model
 export const Event = createModel<Event, mongoose.Model<Event>>('Event', eventSchema); 
 
-export type UpdateEvent = Partial<Omit<Event, '_id' | 'community_id' | 'sales' >>
+export type UpdateEvent = Partial<Omit<Event, 'community_id' | 'sales' >>
