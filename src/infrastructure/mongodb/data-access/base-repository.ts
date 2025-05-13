@@ -1,6 +1,10 @@
 import mongoose from 'mongoose';
 import { connectToDatabase } from '../mongo-db-connection';
 
+export type SearchSortSpecification = {
+    [key: string]: 1 | -1 | { $meta: string };
+}
+
 export abstract class BaseRepository<T extends mongoose.Document, U extends Partial<T>> {
     private model: mongoose.Model<T>;
 
@@ -68,7 +72,7 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
     async find(
         query: mongoose.FilterQuery<T> = {}, 
         options: mongoose.QueryOptions = {}, 
-        sort: mongoose.SortOrder = {}
+        sort: SearchSortSpecification = {}
     ): Promise<T[]> {
         await this.ensureConnection();
         const docs = await this.model.find(query, null, options).sort(sort).lean();
@@ -93,7 +97,7 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      * @param sort - The sort criteria
      * @returns Object containing documents and pagination metadata
      */
-    async findPaginated(query: mongoose.FilterQuery<T> = {}, page: number = 1, limit: number = 10, sort: mongoose.SortOrder = {}): Promise<{
+    async findPaginated(query: mongoose.FilterQuery<T> = {}, page: number = 1, limit: number = 10, sort: SearchSortSpecification = {}): Promise<{
         data: T[];
         pagination: {
             total: number;
@@ -122,31 +126,69 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
     }
 
     /**
+     * Find a document by name
+     * @param name - The name of the document to find
+     * @returns The document found
+     */
+    async findByName(query: mongoose.FilterQuery<T>, name: string): Promise<T[]> {
+        await this.ensureConnection();
+        return this.find(
+            { ...query, $text: { $search: name } },
+            {},
+            { score: { $meta: "textScore" } }
+        );
+    }
+
+    /**
      * Update a document by ID
      * @param id - The ID of the document to update
      * @param updateData - The data to update the document with
      * @returns The updated document
      */
-    async updateById(id: mongoose.Types.ObjectId, updateData: Partial<U>): Promise<T | null> {
+    async updateById(id: mongoose.Types.ObjectId, updateData: U): Promise<T | null> {
         await this.ensureConnection();
         return this.model.findByIdAndUpdate(id, updateData as Partial<T>, { new: true });
     }
 
     /**
-     * Update multiple documents matching a query
-     * @param query - The query to match documents
-     * @param updateData - The data to update the documents with
-     * @returns The update result with matchedCount and modifiedCount
+     * Update multiple documents by their IDs
+     * @param updates - Array of partial updates with document IDs
+     * @returns Object with counts and the updated documents
      */
-    async updateMany(query: mongoose.FilterQuery<T> = {}, updateData: Partial<U>[]): Promise<{
+    async updateManyById(updates: Array<Partial<U> & { _id: mongoose.Types.ObjectId }>): Promise<{
         matchedCount: number;
         modifiedCount: number;
+        updatedDocuments: T[];
     }> {
         await this.ensureConnection();
-        const result = await this.model.updateMany(query, updateData as Partial<T>);
+        
+        // Use bulkWrite for efficient batch processing
+        const bulkOperations = updates.map(update => {
+            // Extract the ID and remove it from the update data
+            const { _id, ...updateData } = update;
+            
+            return {
+                updateOne: {
+                    filter: { _id },
+                    update: { $set: updateData }
+                }
+            };
+        });
+        
+        if (bulkOperations.length === 0) {
+            return { matchedCount: 0, modifiedCount: 0, updatedDocuments: [] };
+        }
+        
+        const result = await this.model.bulkWrite(bulkOperations);
+        
+        // Fetch the updated documents
+        const updatedIds = updates.map(update => update._id);
+        const updatedDocuments = await this.findByIds(updatedIds);
+        
         return {
-            matchedCount: result.matchedCount,
-            modifiedCount: result.modifiedCount
+            matchedCount: result.matchedCount || 0,
+            modifiedCount: result.modifiedCount || 0,
+            updatedDocuments
         };
     }
 
@@ -206,4 +248,5 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
         await this.ensureConnection();
         return this.model.findOneAndUpdate(query, updateData as Partial<T>, options);
     }
+
 } 

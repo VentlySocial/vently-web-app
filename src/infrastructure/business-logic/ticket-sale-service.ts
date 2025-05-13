@@ -9,23 +9,34 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
 
     constructor() {
         super(TicketSale, ticketSaleRepository);
-        this.cleanCreate = async (item: TicketSale): Promise<TicketSale> => {
-            if (!item.price || item.price % 1 !== 0) {
-                throw new Error('Price must be an integer');
-            }
-            if (!item.purchase_info.purchase_date || item.purchase_info.purchase_date % 1 !== 0) {
-                throw new Error('Purchase date must be an integer');
-            }
-            if (!item.event_id) {
-                throw new Error('Event ID is required');
-            }
-            const eventExists = await eventRepository.exists(item.event_id);
+        this.cleanCreate = async (items: TicketSale[]): Promise<TicketSale[]> => {
+            const eventExists = await eventRepository.exists(items[0].event_id);
             if (!eventExists) {
                 throw new Error('Event not found');
             }
-            return item;
+            items.forEach(item => {
+                if (!item.price || item.price % 1 !== 0) {
+                    throw new Error('Price must be an integer');
+                }
+                if (!item.purchase_info.purchase_date || item.purchase_info.purchase_date % 1 !== 0) {
+                    throw new Error('Purchase date must be an integer');
+                }
+                if (!item.event_id) {
+                    throw new Error('Event ID is required');
+                }
+            });
+            return items;
         };
-        this.postCreate = async (item: TicketSale): Promise<void> => {
+        this.postCreate = async (items: TicketSale[]): Promise<TicketSale[]> => {
+            const eventExists = await eventRepository.exists(items[0].event_id);
+            if (!eventExists) {
+                throw new Error('Event not found');
+            }
+            items.forEach(async (item) => {
+                const event = await eventRepository.addSale(new mongoose.Types.ObjectId(item.event_id), eventSale);
+                if (!event) {
+                    throw new Error(`Event ${item.event_id} not found`);
+            }
             contactService.addPurchase(item.contact_id.toString(), item.id.toString());
             //TODO: add the sale information to an event
             const eventSale = {
@@ -34,11 +45,6 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
                 status: item.status,
                 ticket_tier_id: item.ticket_tier_id
             } as Sale;
-            const event = await eventRepository.addSale(new mongoose.Types.ObjectId(item.event_id), eventSale);
-            if (!event) {
-                throw new Error(`Event ${item.event_id} not found`);
-            }
-            eventService.updateItemInCache(item.event_id.toString(), event);
         }
     }
 

@@ -108,4 +108,4 @@ contactSchema.index({
 //Create and export the model
 export const Contact = createModel<Contact, mongoose.Model<Contact>>('Contact', contactSchema);
 
-export type UpdateContact = Partial<Omit<Contact, '_id' | 'community_id' | 'date_created' | 'purchases'>>
+export type UpdateContact = Partial<Omit<Contact, 'community_id' | 'date_created' | 'purchases'>>
