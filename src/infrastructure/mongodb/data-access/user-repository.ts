@@ -11,8 +11,6 @@ export class UserRepository extends BaseRepository<User, UpdateUser> {
     }
 
     //READ OPERATIONS
-
-
     /**
      * Find a user by phone number
      * @param phoneNumber - The phone number of the user to find
@@ -22,7 +20,6 @@ export class UserRepository extends BaseRepository<User, UpdateUser> {
         await this.ensureConnection();
         return this.find({phone_number: phoneNumber});
     }
-
     
     /**
      * Find all users in a community
