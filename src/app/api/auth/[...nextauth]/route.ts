@@ -4,7 +4,7 @@ const handler = NextAuth({
     providers: [],
     secret: "process.env.AUTH_SECRET",
     pages: {
-      signIn: '/auth/signin',
+      signIn: '/login',
     },
   });
   
