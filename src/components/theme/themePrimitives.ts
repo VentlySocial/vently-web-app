@@ -22,6 +22,10 @@ declare module '@mui/material/styles' {
   interface Palette {
     baseShadow: string;
   }
+
+  interface Theme {
+    vars?: Theme;
+  }
 }
 
 const defaultTheme = createTheme();

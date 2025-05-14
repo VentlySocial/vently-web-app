@@ -1,3 +1,4 @@
+import AppTheme from "@/components/theme/AppTheme";
 import "./globals.css";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
@@ -17,7 +18,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
-            {children}
+        <AppTheme>{children}</AppTheme>
       </body>
     </html>
   );
