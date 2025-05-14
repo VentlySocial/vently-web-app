@@ -1,11 +1,11 @@
-import { User } from '../entities/user';
+import { UserEntity } from '../entities/user';
 
 export interface AuthRepository {
-  login(phone_number: string, password: string): Promise<User>;
+  login(phone_number: string, password: string): Promise<UserEntity>;
   logout(): Promise<void>;
-  getCurrentUser(): Promise<User | null>;
+  getCurrentUser(): Promise<UserEntity | null>;
   isAuthenticated(): Promise<boolean>;
-  register(user: Omit<User, 'id'>): Promise<User>;
-  findById(id: string): Promise<User | null>;
-  findByEmail(email: string): Promise<User | null>;
+  register(user: Omit<UserEntity, 'id'>): Promise<UserEntity>;
+  findById(id: string): Promise<UserEntity | null>;
+  findByEmail(email: string): Promise<UserEntity | null>;
 } 

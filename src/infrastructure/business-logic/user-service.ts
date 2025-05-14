@@ -1,7 +1,7 @@
 import { UserRepository, userRepository } from '../mongodb/data-access/user-repository';
 import { User, UpdateUser } from '@/infrastructure/mongodb/models/user';
 import { normalizePhoneNumber } from '../utils/phoneNumber';
-import { BaseService, ValidationError, NotFoundError } from './base-service';
+import { BaseService, ValidationError } from './base-service';
 import { communityService } from './community-service';
 import { Community } from '../mongodb/models/community';
 import { communityRepository } from '../mongodb/data-access/community-repository';
@@ -39,7 +39,11 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
                     try {
                         createUser.phone_number = normalizePhoneNumber(createUser.phone_number);
                     } catch (error) {
-                        errors.push(new ValidationError(`User at index ${index} has an invalid phone number`));
+                        if (error instanceof Error && error.message === 'Invalid phone number') {
+                            errors.push(new ValidationError(`User at index ${index} has an invalid phone number`));
+                        } else {
+                            throw error;
+                        }
                     }
                 }
                 createUser.image_url = createUser.image_url?.trim() || null;
@@ -80,7 +84,11 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
                     try {
                         updateUser.phone_number = normalizePhoneNumber(updateUser.phone_number);
                     } catch (error) {
-                        errors.push(new ValidationError('UpdateUser with id ' + updateUser._id + ' has an invalid phone number'));
+                        if (error instanceof Error && error.message === 'Invalid phone number') {
+                            errors.push(new ValidationError('UpdateUser with id ' + updateUser._id + ' has an invalid phone number'));
+                        } else {
+                            throw error;
+                        }
                     }
                 }
                 if ('image_url' in updateUser) {
