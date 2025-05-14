@@ -36,7 +36,7 @@ export interface Community extends Document {
     };
     //Date created in milliseconds since epoch, since it is for record keeping
     date_created: number;
-    admins: [mongoose.Types.ObjectId];
+    admins: mongoose.Types.ObjectId[];
     activeStatus: ActiveStatus;
 }
 

@@ -13,11 +13,10 @@ export class TicketSaleRepository extends BaseRepository<TicketSale, UpdateTicke
      * @param contactId - The ID of the contact to find ticket sales by
      * @returns The ticket sales found
      */
-    async findByContact(contactId: mongoose.Types.ObjectId, sortedByEventId: boolean = false): Promise<TicketSale[]> {
+    async findByContact(contactId: mongoose.Types.ObjectId): Promise<TicketSale[]> {
         await this.ensureConnection();
         const query = { contact_id: contactId };
-        const options = sortedByEventId ? { sort: { event_id: 1 } } : { };
-        return this.find(query, options);
+        return this.find(query);
     }
 
     /**
@@ -25,11 +24,10 @@ export class TicketSaleRepository extends BaseRepository<TicketSale, UpdateTicke
      * @param eventId - The ID of the event to find ticket sales by
      * @returns The ticket sales found
      */
-    async findByEvent(eventId: mongoose.Types.ObjectId, sortedByStatus: boolean = false): Promise<TicketSale[]> {
+    async findByEvent(eventId: mongoose.Types.ObjectId): Promise<TicketSale[]> {
         await this.ensureConnection();
         const query = { event_id: eventId };
-        const options = sortedByStatus ? { sort: { status: 1 } } : { };
-        return this.find(query, options);
+        return this.find(query);
     }
 }
 

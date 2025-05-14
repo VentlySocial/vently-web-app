@@ -11,7 +11,7 @@ export interface User extends Document {
   image_url: string | null;
   //Date created in milliseconds since epoch, since it is for record keeping
   date_created: number;
-  communities: [mongoose.Types.ObjectId];
+  communities: mongoose.Types.ObjectId[];
 }
 
 const userSchema = new Schema<User>({
@@ -48,12 +48,6 @@ const userSchema = new Schema<User>({
     type: [mongoose.Schema.Types.ObjectId],
     required: true,
     ref: 'Community',
-    validate: {
-      validator: function(v: mongoose.Types.ObjectId[]) {
-        return v.length > 0;
-      },
-      message: 'At least one community is required'
-    }
   },
 }, {
   timestamps: true,

@@ -60,6 +60,8 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      */
     async findByIds(ids: mongoose.Types.ObjectId[]): Promise<T[]> {
         await this.ensureConnection();
+        // If ids array is empty, return empty array immediately to avoid unnecessary query
+        if (ids.length === 0) return [];
         return this.model.find({_id: {$in: ids}});
     }
 
@@ -155,9 +157,7 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      * @param updates - Array of partial updates with document IDs
      * @returns Object with counts and the updated documents
      */
-    async updateManyById(updates: Array<Partial<U> & { _id: mongoose.Types.ObjectId }>): Promise<{
-        matchedCount: number;
-        modifiedCount: number;
+    async updateManyById(updates: Array<Omit<U, '_id'> & { _id: mongoose.Types.ObjectId }>): Promise<{
         updatedDocuments: T[];
     }> {
         await this.ensureConnection();
@@ -176,18 +176,14 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
         });
         
         if (bulkOperations.length === 0) {
-            return { matchedCount: 0, modifiedCount: 0, updatedDocuments: [] };
+            return {updatedDocuments: [] };
         }
-        
-        const result = await this.model.bulkWrite(bulkOperations);
         
         // Fetch the updated documents
         const updatedIds = updates.map(update => update._id);
         const updatedDocuments = await this.findByIds(updatedIds);
         
         return {
-            matchedCount: result.matchedCount || 0,
-            modifiedCount: result.modifiedCount || 0,
             updatedDocuments
         };
     }
@@ -228,9 +224,21 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
      * @param id - The ID of the document to check
      * @returns True if the document exists, false otherwise
      */
-    async exists(id: mongoose.Types.ObjectId): Promise<boolean> {
+    async missingIds(ids: mongoose.Types.ObjectId[]): Promise<mongoose.Types.ObjectId[]> {
         await this.ensureConnection();
-        return this.model.exists({_id: id}) !== null;
+        // If ids array is empty, return empty array immediately
+        if (ids.length === 0) return [];
+        
+        // Find all existing documents with these IDs in a single query
+        const existingDocs = await this.model.find({ _id: { $in: ids } }, { _id: 1 }).lean();
+        
+        // Create a Set of existing IDs for O(1) lookup
+        const existingIdsSet = new Set(existingDocs.map(doc => doc._id!.toString()));
+        
+        // Check if any IDs are missing
+        const missingIds = ids.filter(id => !existingIdsSet.has(id.toString()));
+
+        return missingIds;
     }
 
     /**

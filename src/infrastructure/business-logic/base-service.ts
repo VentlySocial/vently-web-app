@@ -1,7 +1,29 @@
 import mongoose from 'mongoose';
 import { BaseRepository } from "../mongodb/data-access/base-repository";
-import { LRUCache } from 'lru-cache';
-import { toMongooseId } from '../util.ts/mongooseId';
+import { toMongooseId } from '../utils/mongooseId';
+
+
+// Define service error types
+export class ServiceError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'ServiceError';
+    }
+}
+    
+export class NotFoundError extends ServiceError {
+    constructor(entityName: string, id: string) {
+        super(`${entityName} with id ${id} not found`);
+        this.name = 'NotFoundError';
+    }
+}
+
+export class ValidationError extends ServiceError {
+    constructor(message: string) {
+        super(message);
+        this.name = 'ValidationError';
+    }
+}
 
 export abstract class BaseService<
     T extends mongoose.Document,
@@ -10,7 +32,6 @@ export abstract class BaseService<
 > {
     protected model: mongoose.Model<T>;
     protected repository: R;
-    protected cache: LRUCache<string, T>;
     protected cleanCreate: (item: T[]) => Promise<T[]>;
     protected postCreate: (item: T[]) => Promise<T[]>;
     protected cleanUpdate: (item: U[]) => Promise<U[]>;
@@ -19,13 +40,10 @@ export abstract class BaseService<
     constructor(model: mongoose.Model<T>, repository: R) {
         this.model = model;
         this.repository = repository;
-        this.cache = new LRUCache<string, T>({
-            max: 100000
-        });
         this.cleanCreate = (items: T[]) => {
             return Promise.resolve(items);
         }
-        this.cleanUpdate = (items: U[]) => {
+        this.cleanUpdate = async (items: U[]) => {
             return Promise.resolve(items);
         }
         this.postCreate = (items: T[]) =>  {
@@ -41,7 +59,7 @@ export abstract class BaseService<
      * @param item - The item to create
      * @returns The created item
      */
-    async createItem(items: T[]) {
+    async createItems(items: T[]) {
         const cleanedItems = await this.cleanCreate(items);
         const createdItems = await this.repository.createMany(cleanedItems);
         this.postCreate(createdItems);
@@ -55,6 +73,9 @@ export abstract class BaseService<
      */
     async getItemById(id: string) {
         const item = await this.repository.findById(toMongooseId(id));
+        if (!item) {
+            throw new NotFoundError(this.model.modelName, id);
+        }
         return item;
     }
 
@@ -65,6 +86,11 @@ export abstract class BaseService<
      */
     async getItemsByIds(ids: string[]) {
         const items = await this.repository.findByIds(ids.map(toMongooseId));
+        const foundIds = new Set(items.map(item => item._id!.toString()));
+        const missingIds = ids.filter(id => !foundIds.has(id));
+        if (missingIds.length > 0) {
+            throw new NotFoundError(this.model.modelName, missingIds.join(', '));
+        }
         return items;
     }
 
@@ -76,18 +102,28 @@ export abstract class BaseService<
      * @returns The updated items
      */
     async updateItems(items: U[]) {
-        const cleanedItems = await this.cleanUpdate(items);
-        let updates = [] as Array<Partial<U> & { _id: mongoose.Types.ObjectId }>;
-        cleanedItems.forEach(item => {
+
+        //Check that each updateItem has an id and exists in the database
+        items.forEach(item => {
             if (!item._id) {
-                throw new Error(`${this.model.modelName} id is required`);
+                throw new ValidationError(`${this.model.modelName} id is required`);
             }
-            updates.push({
-                _id: toMongooseId(item._id.toString()),
-                ...item
-            });
         });
-        const updatedItems = await this.repository.updateManyById(updates);
+        const missingIds = await this.repository.missingIds(items.map(item => toMongooseId(item._id!.toString())));
+        if (missingIds.length > 0) {
+            throw new NotFoundError(this.model.modelName, missingIds.join(', '));
+        }
+
+        //Clean the items
+        const cleanedItems = await this.cleanUpdate(items);
+
+        //Update the items
+        const updatedItems = await this.repository.updateManyById(cleanedItems.map(item => ({
+            _id: toMongooseId(item._id!.toString()),
+            ...item
+        })));
+
+        //Post update the items
         this.postUpdate(updatedItems.updatedDocuments);
         return updatedItems.updatedDocuments;
     }
@@ -100,7 +136,7 @@ export abstract class BaseService<
     async deleteItem(id: string) {
         const deletedItem = await this.repository.deleteById(toMongooseId(id));
         if (!deletedItem) {
-            throw new Error(`${this.model.modelName} not found`);
+            throw new NotFoundError(this.model.modelName, id);
         }
         return deletedItem;
     }

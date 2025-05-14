@@ -1,26 +1,109 @@
 import { ContactRepository, contactRepository } from '../mongodb/data-access';
 import mongoose from 'mongoose';
 import { Contact, ContactStatus, UpdateContact } from '../mongodb/models/contact';
-import { BaseService } from './base-service';
-import { normalizePhoneNumber } from '../util.ts/phoneNumber';
+import { BaseService, ValidationError } from './base-service';
+import { normalizePhoneNumber } from '../utils/phoneNumber';
+import { communityRepository } from '../mongodb/data-access/community-repository';
+import { ticketSaleRepository } from '../mongodb/data-access/ticket-sale-repository';
 
 export class ContactService extends BaseService<Contact, UpdateContact, ContactRepository> {
 
     constructor() {
         super(Contact, contactRepository);
-        this.cleanCreate = async (items: Contact[]): Promise<Contact[]> => {
-            items.forEach(item => {
-                item.phone_number = normalizePhoneNumber(item.phone_number);
-            });
-            return Promise.resolve(items);
-        }
-        this.cleanUpdate = async (items: UpdateContact[]): Promise<UpdateContact[]> => {
-            items.forEach(item => {
-                if (item.phone_number) {
-                    item.phone_number = normalizePhoneNumber(item.phone_number);
+        this.cleanCreate = async (createContacts: Contact[]): Promise<Contact[]> => {
+
+            const errors: ValidationError[] = [];
+            
+            const cleanedContacts: Contact[] = [];
+            createContacts.forEach((createContact, index) => {
+                if (createContact.name) {
+                    if (!createContact.name.first_name) {
+                        errors.push(new ValidationError(`User at index ${index} has no first name`));
+                    } else {
+                        createContact.name.first_name = createContact.name.first_name.trim();
+                    }
+                    if (!createContact.name.last_name) {
+                        errors.push(new ValidationError(`User at index ${index} has no last name`));
+                    } else {
+                        createContact.name.last_name = createContact.name.last_name.trim();
+                    }
+                } else {
+                    errors.push(new ValidationError(`User at index ${index} has no name`));
                 }
+                if (!createContact.phone_number) {
+                    errors.push(new ValidationError(`User at index ${index} has no phone number`));
+                } else {
+                    try {
+                        createContact.phone_number = normalizePhoneNumber(createContact.phone_number);
+                    } catch (error) {
+                        errors.push(new ValidationError(`User at index ${index} has an invalid phone number`));
+                    }
+                }
+                createContact.image_url = createContact.image_url?.trim() || null
+                if (!createContact.community_id) {
+                    errors.push(new ValidationError(`User at index ${index} has no associated community id`));
+                }
+                if (!createContact.status) {
+                    errors.push(new ValidationError(`User at index ${index} has no status`));
+                } else {
+                    if (!Object.values(ContactStatus).includes(createContact.status)) {
+                        errors.push(new ValidationError(`User at index ${index} has an invalid status`));
+                    }
+                }
+                cleanedContacts.push(createContact);
             });
-            return Promise.resolve(items);
+            
+            await Promise.all(cleanedContacts.map(async (cleanCreateContact, index) => {
+                const missingCommunityIds = await communityRepository.missingIds([cleanCreateContact.community_id]);
+                if (missingCommunityIds.length > 0) {
+                    errors.push(new ValidationError(`Contact at index ${index} has an invalid community ids of ${missingCommunityIds.join(', ')}`));
+                }
+                if (cleanCreateContact.purchases) {
+                    const missingSalesIds = await ticketSaleRepository.missingIds(cleanCreateContact.purchases);
+                    if (missingSalesIds.length > 0) {
+                        errors.push(new ValidationError(`Contact at index ${index} has an invalid sales ids of ${missingSalesIds.join(', ')}`));
+                    }
+                }
+            }));
+
+            if (errors.length > 0) {
+                const errorMessages = errors.map(e => e.message).join(';\n');
+                throw new ValidationError(`Validation failed: ${errorMessages}`);
+            }
+            
+            return Promise.resolve(cleanedContacts);
+        }
+        this.cleanUpdate = async (updateContacts: UpdateContact[]): Promise<UpdateContact[]> => {    
+            const errors: ValidationError[] = [];
+            const cleanedUpdateContacts = updateContacts.map(updateContact => {
+                if (updateContact.phone_number) {
+                    updateContact.phone_number = normalizePhoneNumber(updateContact.phone_number);
+                }
+                if (updateContact.name) {
+                    if (updateContact.name.first_name) {
+                        updateContact.name.first_name = updateContact.name.first_name.trim();
+                    }
+                    if (updateContact.name.last_name) {
+                        updateContact.name.last_name = updateContact.name.last_name.trim();
+                    }
+                }
+                if ('image_url' in updateContact) {
+                    updateContact.image_url = updateContact.image_url?.trim() || null;
+                }
+                if (updateContact.status) {
+                    if (!Object.values(ContactStatus).includes(updateContact.status)) {
+                        errors.push(new ValidationError('User with id ' + updateContact._id + ' has an invalid status'));
+                    }
+                }
+                return updateContact;
+            });
+
+            if (errors.length > 0) {
+                const errorMessages = errors.map(e => e.message).join(';\n');
+                throw new ValidationError(`Validation failed: ${errorMessages}`);
+            }
+
+            return Promise.resolve(cleanedUpdateContacts);
         }
     }
     
@@ -31,9 +114,6 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
      */
     async getContactsByName(communityId: string, name: string): Promise<Contact[]> {
         const contacts = await this.repository.findByName({_id: new mongoose.Types.ObjectId(communityId)}, name);
-        if (contacts.length === 0) {
-            throw new Error('No contacts found');
-        }
         return contacts;
     }
 
@@ -44,9 +124,6 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
      */
     public async getContactsByPhoneNumber(communityId: string, phoneNumber: string): Promise<Contact[]> {
         const contacts = await this.repository.findByPhoneNumber(new mongoose.Types.ObjectId(communityId), normalizePhoneNumber(phoneNumber));
-        if (contacts.length === 0) {
-            throw new Error('User not found');
-        }
         return contacts;
     }
 
@@ -56,7 +133,8 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
      * @returns The contacts found
      */
     async getContactsByCommunity(communityIds: string[]): Promise<Contact[]> {
-        return contactRepository.findByCommunity(communityIds.map(id => new mongoose.Types.ObjectId(id)));
+        const contacts = await contactRepository.findByCommunity(communityIds.map(id => new mongoose.Types.ObjectId(id)));
+        return contacts;
     }
 
     /**
