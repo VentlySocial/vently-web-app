@@ -36,7 +36,11 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
                     try {
                         createContact.phone_number = normalizePhoneNumber(createContact.phone_number);
                     } catch (error) {
-                        errors.push(new ValidationError(`User at index ${index} has an invalid phone number`));
+                        if (error instanceof Error && error.message === 'Invalid phone number') {
+                            errors.push(new ValidationError(`User at index ${index} has an invalid phone number`));
+                        } else {
+                            throw error;
+                        }
                     }
                 }
                 createContact.image_url = createContact.image_url?.trim() || null
