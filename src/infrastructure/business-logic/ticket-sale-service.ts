@@ -12,65 +12,56 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
         this.cleanCreate = async (createTicketSales: TicketSale[]): Promise<TicketSale[]> => {
             const errors: ValidationError[] = [];
             
-            const cleanedTicketSales: TicketSale[] = [];
-            createTicketSales.forEach((createTicketSale, index) => {
-                if (!createTicketSale.contact_id) {
-                    errors.push(new ValidationError(`Ticket sale at index ${index} has no contact id`));
+            const cleanedTicketSales = createTicketSales.map((ticketSale, index) => {
+                ticketSale.ticket_tier_id = ticketSale.ticket_tier_id.trim();
+                ticketSale.purchase_info.stripe_id = ticketSale.purchase_info.stripe_id.trim();
+                if (ticketSale.purchase_info.purchase_date && !Number.isInteger(ticketSale.purchase_info.purchase_date)) {
+                    errors.push(new ValidationError(`Ticket sale at index ${index} has an invalid purchase date`));
                 }
-                
-                if (!createTicketSale.event_id) {
-                    errors.push(new ValidationError(`Ticket sale at index ${index} has no event id`));
+                if (ticketSale.price && (ticketSale.price < 0 || !Number.isInteger(ticketSale.price))) {
+                    errors.push(new ValidationError(`Ticket sale at index ${index} has an invalid price`));
                 }
-
-                if (!createTicketSale.ticket_tier_id) {
-                    errors.push(new ValidationError(`Ticket sale at index ${index} has no ticket tier id`));
-                }
-
-                if (!createTicketSale.purchase_info) {
-                    errors.push(new ValidationError(`Ticket sale at index ${index} has no purchase info`));
-                } else {
-                    if (!createTicketSale.purchase_info.stripe_id) {
-                        errors.push(new ValidationError(`Ticket sale at index ${index} has no stripe id`));
-                    }
-                    if (!createTicketSale.purchase_info.purchase_date) {
-                        errors.push(new ValidationError(`Ticket sale at index ${index} has no purchase date`));
-                    }
-                }
-
-                if (!createTicketSale.price) {
-                    createTicketSale.price = 0;
-                } else if (createTicketSale.price < 0) {
-                    errors.push(new ValidationError(`Ticket sale at index ${index} has a negative price`));
-                }
-                
-                if (!createTicketSale.status) {
-                    errors.push(new ValidationError(`Ticket sale at index ${index} has no status`));
-                } else if (!Object.values(TicketSaleStatus).includes(createTicketSale.status)) {
-                    errors.push(new ValidationError(`Ticket sale at index ${index} has an invalid status`));
-                }
-                
-                cleanedTicketSales.push(createTicketSale);
+                return ticketSale;
             });
             
             // Check for missing references
-            await Promise.all(cleanedTicketSales.map(async (ticketSale, index) => {
-                // Check if contact exists
-                const missingContactIds = await contactRepository.missingIds([ticketSale.contact_id]);
-                if (missingContactIds.length > 0) {
-                    errors.push(new ValidationError(`Ticket sale at index ${index} has an invalid contact id`));
-                }
-                
-                // Check if event exists
-                const missingEventIds = await eventRepository.missingIds([ticketSale.event_id]);
-                if (missingEventIds.length > 0) {
-                    errors.push(new ValidationError(`Ticket sale at index ${index} has an invalid event id`));
-                } else {
-                    const event = await eventRepository.findById(ticketSale.event_id);
-                    if (event && ticketSale.ticket_tier_id && !event.ticket_tiers.some((tier: TicketTier) => tier.id === ticketSale.ticket_tier_id)) {
-                        errors.push(new ValidationError(`Ticket sale at index ${index} has an invalid ticket tier id`));
+            try {
+                await Promise.all(cleanedTicketSales.map(async (ticketSale, index) => {
+                    // Check if contact exists
+                    try {
+                        const missingContactIds = await contactRepository.missingIds([ticketSale.contact_id]);
+                        if (missingContactIds.length > 0) {
+                            errors.push(new ValidationError(`Ticket sale at index ${index} has an invalid contact id`));
+                        }
+                    } catch (error) {   
+                        errors.push(new ValidationError(`Failed to validate contact for ticket sale ${ticketSale._id}: ${error instanceof Error ? error.message : 'Unknown error'}`));
                     }
+                    // Check if event exists
+                    try {
+                        const missingEventIds = await eventRepository.missingIds([ticketSale.event_id]);
+                        if (missingEventIds.length > 0) {
+                            errors.push(new ValidationError(`Ticket sale at index ${index} has an invalid event id`));
+                        }
+                    } catch (error) {
+                        errors.push(new ValidationError(`Failed to validate event for ticket sale ${ticketSale._id}: ${error instanceof Error ? error.message : 'Unknown error'}`));
+                    }
+                    // Check if ticket tier exists
+                    try {
+                        const event = await eventRepository.findById(ticketSale.event_id);
+                        if (event && ticketSale.ticket_tier_id && !event.ticket_tiers.some((tier: TicketTier) => tier.id === ticketSale.ticket_tier_id)) {
+                            errors.push(new ValidationError(`Ticket sale at index ${index} has an invalid ticket tier id`));
+                        }
+                    } catch (error) {
+                        errors.push(new ValidationError(`Failed to validate ticket tier for ticket sale ${ticketSale._id}: ${error instanceof Error ? error.message : 'Unknown error'}`));
+                    }
+                }));
+            } catch (error) {
+                if (error instanceof Error) {
+                    errors.push(new ValidationError(`Failed to validate ticket sales: ${error.message}`));
+                } else {
+                    errors.push(new ValidationError('Failed to validate ticket sales: Unknown error'));
                 }
-            }));
+            }
             
             if (errors.length > 0) {
                 const errorMessages = errors.map(e => e.message).join(';\n');
