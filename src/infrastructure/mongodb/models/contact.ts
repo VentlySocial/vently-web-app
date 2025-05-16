@@ -95,6 +95,7 @@ contactSchema.index({
 contactSchema.pre('save', function(next) {
     if (this.isNew) {
         this.date_created = Date.now()
+        this.last_active = new Date(this.date_created)
     }
     next();
 });

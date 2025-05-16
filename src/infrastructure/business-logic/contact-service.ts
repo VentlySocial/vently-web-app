@@ -43,18 +43,6 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
                     errors.push(new ValidationError(`User at index ${index} has no associated community id`));
                 }
 
-                //We want to remove date_created from the contact object, since it is assigned automatically by MongoDB
-                if ('date_created' in createContact) {
-                    const { date_created, ...contactWithoutDateCreated } = createContact;
-                    Object.assign(createContact, contactWithoutDateCreated);
-                }
-
-                //We want to remove last_active from the contact object, since it is assigned automatically by MongoDB
-                if ('last_active' in createContact) {
-                    const { last_active, ...contactWithoutLastActive } = createContact;
-                    Object.assign(createContact, contactWithoutLastActive);
-                }
-
                 //Validate status
                 if (!createContact.status) {
                     errors.push(new ValidationError(`User at index ${index} has no status`));
@@ -191,7 +179,21 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
         await contact.save();
         return contact;
     }
-    
+
+    /**
+     * Update the last active date of a contact
+     * @param contactId - The ID of the contact to update
+     * @returns The updated contact
+     */
+    async updateLastActive(contactId: string): Promise<Contact> {
+        const contact = await contactRepository.findById(new mongoose.Types.ObjectId(contactId));
+        if (!contact) {
+            throw new Error('Contact not found');
+        }
+        contact.last_active = new Date();
+        await contact.save();
+        return contact;
+    }
 }
 
 export const contactService = new ContactService(); 

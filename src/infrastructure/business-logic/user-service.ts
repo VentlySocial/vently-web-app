@@ -34,11 +34,6 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
                 //Validate image url
                 createUser.image_url = createUser.image_url?.trim() || null;
 
-                //We want to remove date_created from the user object, since it is assigned automatically by MongoDB
-                if ('date_created' in createUser) {
-                    const { date_created, ...userWithoutDateCreated } = createUser;
-                    Object.assign(createUser, userWithoutDateCreated);
-                }
 
                 return createUser;
             });

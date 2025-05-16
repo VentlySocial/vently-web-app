@@ -1,6 +1,6 @@
 import { EventRepository, eventRepository } from '../mongodb/data-access/event-repository';
 import mongoose from 'mongoose';
-import { UpdateEvent, Event, EventStatus } from '../mongodb/models/event';
+import { UpdateEvent, Event } from '../mongodb/models/event';
 import { BaseService, ValidationError } from './base-service';
 import { TicketTier } from '../mongodb/models/sub-models/ticket-tier';
 import { communityRepository } from '../mongodb/data-access/community-repository';

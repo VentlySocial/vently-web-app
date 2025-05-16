@@ -1,4 +1,4 @@
-import { ActiveStatus, Community, UpdateCommunity } from '../mongodb/models/community';
+import { Community, UpdateCommunity } from '../mongodb/models/community';
 import { CommunityRepository, communityRepository } from '../mongodb/data-access/community-repository';
 import mongoose from 'mongoose';
 import { BaseService, NotFoundError, ValidationError } from './base-service';
