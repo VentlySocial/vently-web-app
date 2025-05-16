@@ -7,6 +7,8 @@ import { communityRepository } from '../mongodb/data-access/community-repository
 import { isValidCoordinate } from '../utils/longitudeLatitude';
 import { ticketSaleRepository } from '../mongodb/data-access/ticket-sale-repository';
 import { contactRepository } from '../mongodb/data-access/contact-repository';
+import { TicketSale } from '../mongodb/models/ticket-sale';
+import { Sale } from '../mongodb/models/sub-models/sale';
 
 export class EventService extends BaseService<Event, UpdateEvent, EventRepository> {
 
@@ -269,6 +271,27 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
             throw new Error(`Event ${eventId} not found`);
         }
         event.ticket_tiers = event.ticket_tiers.filter(tier => tier.id !== ticketTierId);
+        await event.save();
+        return event;
+    }
+
+    /**
+     * Add Ticket Sales to Event
+     * @param eventId - The ID of the event to add the ticket sales to
+     * @param ticketSaleIds - The IDs of the ticket sales to add to the event
+     * @returns The updated event
+     */
+    async addTicketSales(eventId: string, ticketSales: TicketSale[]): Promise<Event> {
+        const event = await eventRepository.findById(new mongoose.Types.ObjectId(eventId));
+        if (!event) {
+            throw new Error(`Event ${eventId} not found`);
+        }
+        event.sales.push(...ticketSales.map(sale => ({
+            ticket_sale_id: sale._id,
+            contact_id: sale.contact_id,
+            status: sale.status,
+            ticket_tier_id: sale.ticket_tier_id
+        } as Sale)));
         await event.save();
         return event;
     }

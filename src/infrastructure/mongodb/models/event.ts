@@ -4,7 +4,7 @@ import { TicketSaleStatus } from './ticket-sale';
 import { Location } from './sub-models/location';
 import { TicketTier } from './sub-models/ticket-tier';
 import { Sale } from './sub-models/sale';
-
+import { v4 as uuidv4, validate as uuidValidate } from 'uuid';
 export enum EventStatus {
   //if unitialized, we can default to unknown
   UNKNOWN = 'unknown',
@@ -106,6 +106,12 @@ const eventSchema = new Schema<Event>({
       id: {
         type: String,
         required: true,
+        default: () => uuidv4(),
+        validate: {
+          validator: (v: string) => { uuidValidate(v) },
+          message: 'ID must be made with v4 from uuid',
+        },
+        unique: true,
       },
       name: {
         type: String,
