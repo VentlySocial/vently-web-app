@@ -11,84 +11,58 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
 
     constructor() {
         super(Community, communityRepository);
-        this.cleanCreate = async (items: Community[]): Promise<Community[]> => {
+        this.cleanCreate = async (communities: Community[]): Promise<Community[]> => {
             //Validate all items first and collect all validation errors
             const errors: ValidationError[] = [];
 
-            const cleanedCommunities: Community[] = [];
-            items.forEach((item, index) => {
-                if (!item.name) {
-                    errors.push(new ValidationError(`Community at index ${index} has no name`));
-                } else {
-                    item.name = item.name.trim();
+            const cleanedCommunities = communities.map((community, index) => {
+
+                //Format community Name
+                community.name = community.name.trim();
+
+                //Format community Image URL
+                community.image_url = community.image_url?.trim() || null;
+
+                //Make sure admins includes owner
+                if (!community.admins.includes(community.owner)) {
+                    community.admins.push(community.owner);
                 }
-                item.image_url = item.image_url?.trim() || null;
-                if (!item.owner) {
-                    errors.push(new ValidationError(`Community at index ${index} has no owner`));
+
+                //Format community Location
+                community.location.address = community.location.address.trim();
+                community.location.city = community.location.city.trim();
+                community.location.state = community.location.state.trim();
+                community.location.zip_code = community.location.zip_code.trim();
+                if (!isValidCoordinate(community.location.coordinates.latitude, community.location.coordinates.longitude)) {
+                    errors.push(new ValidationError(`Community at index ${index} has invalid coordinates`));
                 }
-                if (item.owner) {
-                    if (!item.admins.includes(item.owner)) {
-                        item.admins.push(item.owner);
-                    }
-                } else {
-                    errors.push(new ValidationError(`Community at index ${index} has no owner`));
-                }
-                if (!item.location) {
-                    errors.push(new ValidationError(`Community at index ${index} has no location`));
-                } else {
-                    if (!item.location.address) {
-                        errors.push(new ValidationError(`Community at index ${index} has no address`));
-                    } else {
-                        item.location.address = item.location.address.trim();
-                    }
-                    if (!item.location.city) {
-                        errors.push(new ValidationError(`Community at index ${index} has no city`));
-                    } else {
-                        item.location.city = item.location.city.trim();
-                    }
-                    if (!item.location.state) {
-                        errors.push(new ValidationError(`Community at index ${index} has no state`));
-                    } else {
-                        item.location.state = item.location.state.trim();
-                    }
-                    if (!item.location.zip_code) {
-                        errors.push(new ValidationError(`Community at index ${index} has no zip code`));
-                    } else {
-                        item.location.zip_code = item.location.zip_code.trim();
-                    }
-                    if (!item.location.coordinates) {
-                        errors.push(new ValidationError(`Community at index ${index} has no coordinates`));
-                    } else {
-                        if (!isValidCoordinate(item.location.coordinates.latitude, item.location.coordinates.longitude)) {
-                            errors.push(new ValidationError(`Community at index ${index} has invalid coordinates`));
-                        }
-                    }
-                }
-                if (!item.domain) {
-                    errors.push(new ValidationError(`Community at index ${index} has no domain`));
-                } else {
-                    if (!item.domain.domain) {
-                        errors.push(new ValidationError(`Community at index ${index} has no domain.domain`));
-                    } else {
-                        item.domain.domain = item.domain.domain.trim();
-                    }
-                    if (!item.domain.domain_type) {
-                        errors.push(new ValidationError(`Community at index ${index} has no domain.domain_type`));
-                    }
-                }
-                if (!item.activeStatus) {
-                    errors.push(new ValidationError(`Community at index ${index} has no active status`));
-                }
-                cleanedCommunities.push(item);
+
+                //Format community Domain
+                community.domain.domain = community.domain.domain.trim();
+                return community;
             });
 
             // Fix: Use Promise.all to properly await all async operations
-            await Promise.all(cleanedCommunities.map(async (community, index) => {
-                const missingIds = await userRepository.missingIds(community.admins);
-                if (missingIds.length > 0) {
-                    errors.push(new ValidationError(`Community at index ${index} has admins with ids ${missingIds.join(', ')} which are not users`));
+            try {
+                await Promise.all(cleanedCommunities.map(async (community, index) => {
+                    try {
+                        //should catch if an owner doesn't exist since we add the owner to the admins array
+                        const missingIds = await userRepository.missingIds(community.admins);
+                        if (missingIds.length > 0) {
+                            errors.push(new ValidationError(`Community at index ${index} has admins with ids ${missingIds.join(', ')} which are not users`));
+                        }
+                    } catch (error) {
+                        errors.push(new ValidationError(`Failed to validate admins for community ${community._id}: ${error instanceof Error ? error.message : 'Unknown error'}`));
+                        }
+                    }
+                ));
+            } catch (error) {
+                if (error instanceof Error) {
+                    errors.push(new ValidationError(`Failed to validate communities: ${error.message}`));
+                } else {
+                    errors.push(new ValidationError('Failed to validate communities: Unknown error'));
                 }
-            }));
+            }
 
             if (errors.length > 0) {
                 const errorMessages = errors.map(e => e.message).join(';\n');
@@ -133,32 +107,23 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
                     }
                 }
                 if (updateCommunity.admins && updateCommunity.admins.length <= 0) {
-                    errors.push(new ValidationError('Community with id ' + updateCommunity._id + ' has no admins'));
-                }
-                if (updateCommunity.activeStatus) {
-                    if (!Object.values(ActiveStatus).includes(updateCommunity.activeStatus)) {
-                        errors.push(new ValidationError('Community with id ' + updateCommunity._id + ' has an invalid active status'));
-                    }
+                    errors.push(new ValidationError('Community with id ' + updateCommunity._id + ' has no admins. Need to have the owner as an admin'));
                 }
                 return updateCommunity;
-            }) as UpdateCommunity[];
+            });
 
             await Promise.all(cleanedUpdateCommunities.map(async (updateCommunity) => {
                 if (updateCommunity.owner) {
                     const missingIds = await userRepository.missingIds([updateCommunity.owner]);
                     if (missingIds.length > 0) {
-                        errors.push(new ValidationError('Community with id ' + updateCommunity._id + ' has owner with ids ' + missingIds.join(', ') + ' which do not exist'));
+                        errors.push(new ValidationError('Community with id ' + updateCommunity._id + ' sets owner to a User that does not exist'));
                     }
                 }
                 if (updateCommunity.admins) {
-                    if (updateCommunity.owner) {
-                        updateCommunity.admins.push(updateCommunity.owner);
-                    } else {
-                        //We check that each input has a valid id in our base service
-                        const currentupdateCommunity = await communityRepository.findById(updateCommunity._id as mongoose.Types.ObjectId);
-                        if (currentupdateCommunity) {
-                            updateCommunity.admins = [currentupdateCommunity.owner, ...updateCommunity.admins];
-                        }
+                    //We check that each input has a valid id in our base service
+                    const currentupdateCommunity = await communityRepository.findById(updateCommunity._id as mongoose.Types.ObjectId);
+                    if (!updateCommunity.admins.includes(currentupdateCommunity!.owner)) {
+                        updateCommunity.admins.push(currentupdateCommunity!.owner);
                     }
                     const missingIds = await userRepository.missingIds(updateCommunity.admins);
                     if (missingIds.length > 0) {

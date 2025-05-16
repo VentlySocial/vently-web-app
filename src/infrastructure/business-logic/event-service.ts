@@ -5,6 +5,8 @@ import { BaseService, ValidationError } from './base-service';
 import { TicketTier } from '../mongodb/models/sub-models/ticket-tier';
 import { communityRepository } from '../mongodb/data-access/community-repository';
 import { isValidCoordinate } from '../utils/longitudeLatitude';
+import { ticketSaleRepository } from '../mongodb/data-access/ticket-sale-repository';
+import { contactRepository } from '../mongodb/data-access/contact-repository';
 
 export class EventService extends BaseService<Event, UpdateEvent, EventRepository> {
 
@@ -14,211 +16,203 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
         this.cleanCreate = async (createEvents: Event[]): Promise<Event[]> => {
             const errors: ValidationError[] = [];
             
-            const cleanedEvents: Event[] = [];
-            createEvents.forEach((createEvent, index) => {
-                
-                if (!createEvent.name) {
-                    errors.push(new ValidationError(`Event at index ${index} has no name`));
-                } else {
-                    createEvent.name = createEvent.name.trim();
-                }
-                
+            const validTierIds: string[] = [];
+            const cleanedEvents = createEvents.map((createEvent, index) => {
+                // Data transformation (necessary)
+                createEvent.name = createEvent.name?.trim() || "";
                 createEvent.image_url = createEvent.image_url?.trim() || null;
-                
                 createEvent.description = createEvent.description?.trim() || "";
                 
-                if (!createEvent.event_times) {
-                    errors.push(new ValidationError(`Event at index ${index} has no event times`));
-                } else {
-                    if (!createEvent.event_times.start_date) {
-                        errors.push(new ValidationError(`Event at index ${index} has no start date`));
-                    }
-                    if (!createEvent.event_times.end_date) {
-                        errors.push(new ValidationError(`Event at index ${index} has no end date`));
-                    }
-                    if (createEvent.event_times.start_date && createEvent.event_times.end_date && createEvent.event_times.start_date > createEvent.event_times.end_date) {
-                        errors.push(new ValidationError(`Event at index ${index} has a start date after the end date`));
-                    }
-                    if (!createEvent.event_times.timezone) {
-                        errors.push(new ValidationError(`Event at index ${index} has no timezone`));
+                // Business logic validations (necessary)
+                if (createEvent.event_times?.start_date && createEvent.event_times?.end_date) {
+                    if (createEvent.event_times.start_date > createEvent.event_times.end_date) {
+                        errors.push(new ValidationError(
+                            `Event at index ${index} has a start date after the end date`
+                        ));
                     }
                 }
                 
-                if (!createEvent.status) {
-                    errors.push(new ValidationError(`Event at index ${index} has no status`));
-                } else if (!Object.values(EventStatus).includes(createEvent.status)) {
-                    errors.push(new ValidationError(`Event at index ${index} has an invalid status`));
-                }
-                
-                if (!createEvent.location) {
-                    errors.push(new ValidationError(`Event at index ${index} has no location`));
-                } else {
-                    if (!createEvent.location.address) {
-                        errors.push(new ValidationError(`Event at index ${index} has no address`));
-                    } else {
-                        createEvent.location.address = createEvent.location.address.trim();
-                    }
-                    if (!createEvent.location.city) {
-                        errors.push(new ValidationError(`Event at index ${index} has no city`));
-                    } else {
-                        createEvent.location.city = createEvent.location.city.trim();
-                    }
-                    if (!createEvent.location.state) {
-                        errors.push(new ValidationError(`Event at index ${index} has no state`));
-                    } else {
-                        createEvent.location.state = createEvent.location.state.trim();
-                    }
-                    if (!createEvent.location.zip_code) {
-                        errors.push(new ValidationError(`Event at index ${index} has no zip code`));
-                    } else {
-                        createEvent.location.zip_code = createEvent.location.zip_code.trim();
-                    }
-                    if (!createEvent.location.coordinates) {
-                        errors.push(new ValidationError(`Event at index ${index} has no coordinates`));
-                    } else {
-                        if (!isValidCoordinate(createEvent.location.coordinates.latitude, createEvent.location.coordinates.longitude)) {
-                            errors.push(new ValidationError(`Event at index ${index} has invalid coordinates`));
-                        }
+                createEvent.location.address = createEvent.location.address?.trim() || "";
+                createEvent.location.city = createEvent.location.city?.trim() || "";
+                createEvent.location.state = createEvent.location.state?.trim() || "";
+                createEvent.location.zip_code = createEvent.location.zip_code?.trim() || "";
+                if (createEvent.location?.coordinates) {
+                    if (!isValidCoordinate(
+                        createEvent.location.coordinates.latitude,
+                        createEvent.location.coordinates.longitude
+                    )) {
+                        errors.push(new ValidationError(
+                            `Event at index ${index} has invalid coordinates`
+                        ));
                     }
                 }
                 
-                // Validate ticket tiers if present
-                if (createEvent.ticket_tiers && createEvent.ticket_tiers.length > 0) {
-                    createEvent.ticket_tiers.forEach((tier, tierIndex) => {
-                        if (!tier.id) {
-                            tier.id = new mongoose.Types.ObjectId().toString();
-                        }
-                        if (!tier.name) {
-                            errors.push(new ValidationError(`Event at index ${index} has a ticket tier at index ${tierIndex} with no name`));
-                        } else {
-                            tier.name = tier.name.trim();
-                        }
-                        if (!tier.description) {
-                            errors.push(new ValidationError(`Event at index ${index} has a ticket tier at index ${tierIndex} with no description`));
-                        } else {
-                            tier.description = tier.description.trim();
-                        }
-                        if (tier.price) {
-                            if (tier.price < 0) {
-                                errors.push(new ValidationError(`Event at index ${index} has a ticket tier at index ${tierIndex} with a negative price`));
-                            }
-                        } else {
-                            tier.price = 0;
-                        }
-                        if (tier.capacity) {
-                            if (tier.capacity < 0) {
-                                errors.push(new ValidationError(`Event at index ${index} has a ticket tier at index ${tierIndex} with a negative capacity`));
-                            }
-                        } else {
-                            tier.capacity = null;
-                        }
-                        if (tier.number_remaining) {
-                            if (tier.number_remaining < 0) {
-                                errors.push(new ValidationError(`Event at index ${index} has a ticket tier at index ${tierIndex} with a negative number remaining`));
-                            }
-                        } else {
-                            tier.number_remaining = tier.capacity;
-                        }
-                        if (!tier.sales_window) {
-                            errors.push(new ValidationError(`Event at index ${index} has a ticket tier at index ${tierIndex} with no sales window`));
-                        } else {
-                            if (!tier.sales_window.date) {
-                                errors.push(new ValidationError(`Event at index ${index} has a ticket tier at index ${tierIndex} with no sales window date`));
-                            }
-                            if (!tier.sales_window.duration) {
-                                errors.push(new ValidationError(`Event at index ${index} has a ticket tier at index ${tierIndex} with no sales window duration`));
-                            }
-                            if (!tier.sales_window.timezone) {
-                                errors.push(new ValidationError(`Event at index ${index} has a ticket tier at index ${tierIndex} with no sales window timezone`));
-                            } else {
-                                tier.sales_window.timezone = tier.sales_window.timezone.trim();
-                            }
-                        }
-                    });
-                }
+                createEvent.ticket_tiers = createEvent.ticket_tiers?.map((tier) => {
+                    tier.id = tier.id.trim();
+                    tier.name = tier.name?.trim() || "";
+                    tier.description = tier.description?.trim() || "";
+                    if (tier.price && (tier.price < 0 || !Number.isInteger(tier.price))) {
+                        errors.push(new ValidationError(`Ticket tier prices must be non-negative integers`));
+                    }
+                    if (tier.capacity && (tier.capacity < 0 || !Number.isInteger(tier.capacity))) {
+                        errors.push(new ValidationError(`Ticket tier capacities must be non-negative integers`));
+                    }
+                    if (tier.number_remaining && (tier.number_remaining < 0 || !Number.isInteger(tier.number_remaining))) {
+                        errors.push(new ValidationError(`Ticket tier number remaining must be non-negative integers`));
+                    }
+                    if (tier.sales_window.duration < 0 || !Number.isInteger(tier.sales_window.duration)) {
+                        errors.push(new ValidationError(`Ticket tier sales window duration must be non-negative integers`));
+                    }
+                    tier.sales_window.timezone = tier.sales_window.timezone?.trim() || "";
+                    validTierIds.push(tier.id);
+                    return tier;
+                }); 
+
+                createEvent.sales = createEvent.sales?.map((sale) => {
+                    if (!validTierIds.includes(sale.ticket_tier_id)) {
+                        errors.push(new ValidationError(`Sale with id ${sale.ticket_sale_id} has an invalid ticket tier id ${sale.ticket_tier_id}`));
+                    }
+                    return sale;
+                });
                 
-                cleanedEvents.push(createEvent);
+                return createEvent;
             });
             
-            // Check for missing references
-            await Promise.all(cleanedEvents.map(async (event, index) => {
-                // Check if community exists
-                const missingCommunityIds = await communityRepository.missingIds([event.community_id]);
-                if (missingCommunityIds.length > 0) {
-                    errors.push(new ValidationError(`Event at index ${index} has an invalid community id`));
+            // Database validation (necessary)
+            try {
+                await Promise.all(cleanedEvents.map(async (event, index) => {
+                    try {
+                        const missingCommunityIds = await communityRepository.missingIds([event.community_id]);
+                        if (missingCommunityIds.length > 0) {
+                            errors.push(new ValidationError(
+                                `Event at index ${index} has an invalid community id`
+                            ));
+                        }
+                    } catch (error) {
+                        errors.push(new ValidationError(
+                            `Failed to validate community for event ${event._id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+                        ));
+                    }
+                    await Promise.all(event.sales.map(async (sale) => {
+                        try {
+                            const missingSaleIds = await ticketSaleRepository.missingIds([sale.ticket_sale_id]);
+                            if (missingSaleIds.length > 0) {
+                                errors.push(new ValidationError(
+                                    `Sale with id ${sale.ticket_sale_id} has an invalid sale id`
+                                ));
+                            }
+                        } catch (error) {
+                            errors.push(new ValidationError(
+                                `Failed to validate sale for event ${event._id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+                            ));
+                        }
+                        try {
+                            const missingContactIds = await contactRepository.missingIds([sale.contact_id]);
+                            if (missingContactIds.length > 0) {
+                                errors.push(new ValidationError(
+                                    `Sale with id ${sale.ticket_sale_id} has an invalid contact id ${sale.contact_id}`
+                                ));
+                            }
+                        } catch (error) {
+                            errors.push(new ValidationError(
+                                `Failed to validate contact for event ${event._id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+                            ));
+                        }
+                    }));
+                }));
+            } catch (error) {
+                if (error instanceof Error) {
+                    errors.push(new ValidationError(`Failed to validate communities: ${error.message}`));
+                } else {
+                    errors.push(new ValidationError('Failed to validate communities: Unknown error'));
                 }
-            }));
-            
-            if (errors.length > 0) {
-                const errorMessages = errors.map(e => e.message).join(';\n');
-                throw new ValidationError(`Validation failed: ${errorMessages}`);
             }
             
+            if (errors.length > 0) {
+                throw new ValidationError(`Validation failed: ${errors.map(e => e.message).join(';\n')}`);
+            }
             return cleanedEvents;
         }
 
         this.cleanUpdate = async (updateEvents: UpdateEvent[]): Promise<UpdateEvent[]> => {
             const errors: ValidationError[] = [];
             
-            const cleanedUpdateEvents = await Promise.all(updateEvents.map(async (updateEvent) => {
-                const currentEvent = await eventRepository.findById(updateEvent.id);
-                if (!currentEvent) {
-                    errors.push(new ValidationError(`Event with id ${updateEvent.id} not found`));
-                }
+            const cleanedUpdateEvents = updateEvents.map((updateEvent, index) => {
                 if (updateEvent.name) {
                     updateEvent.name = updateEvent.name.trim();
                 }
                 if (updateEvent.image_url) {
-                    updateEvent.image_url = updateEvent.image_url.trim() || null;
+                    updateEvent.image_url = updateEvent.image_url?.trim() || null;
                 }
                 if (updateEvent.description) {
                     updateEvent.description = updateEvent.description.trim();
                 }
                 if (updateEvent.event_times) {
-                    if (updateEvent.event_times.timezone) {
-                        updateEvent.event_times.timezone = updateEvent.event_times.timezone.trim();
+                    if (updateEvent.event_times.start_date && updateEvent.event_times.end_date) {
+                        if (updateEvent.event_times.start_date > updateEvent.event_times.end_date) {
+                            errors.push(new ValidationError(`Event at index ${index} has a start date after the end date`));
+                        }
+                    } else if (updateEvent.event_times.start_date || updateEvent.event_times.end_date) {
+                        errors.push(new ValidationError(`Event at index ${index} has an incomplete event time. Include both start and end dates.`));
                     }
-                    if (updateEvent.event_times.start_date && updateEvent.event_times.end_date && updateEvent.event_times.start_date > updateEvent.event_times.end_date) {
-                        errors.push(new ValidationError(`UpdateEvent with id ${updateEvent.id} has a start date after the end date`));
-                    } else if (currentEvent && updateEvent.event_times.start_date && updateEvent.event_times.start_date > currentEvent.event_times.end_date) {
-                        errors.push(new ValidationError(`UpdateEvent with id ${updateEvent.id} has a start date after the current end date`));
-                    } else if (currentEvent && updateEvent.event_times.end_date && updateEvent.event_times.end_date < currentEvent.event_times.start_date) {
-                        errors.push(new ValidationError(`UpdateEvent with id ${updateEvent.id} has an end date before the current start date`));
-                    }
-                }
-                if (updateEvent.status) {
-                    if (!Object.values(EventStatus).includes(updateEvent.status)) {
-                        errors.push(new ValidationError(`UpdateEvent with id ${updateEvent.id} has an invalid status`));
-                    }
+                    updateEvent.event_times.timezone = updateEvent.event_times.timezone?.trim();
                 }
                 if (updateEvent.location) {
-                    if (updateEvent.location.address) {
-                        updateEvent.location.address = updateEvent.location.address.trim();
-                    }
-                    if (updateEvent.location.city) {
-                        updateEvent.location.city = updateEvent.location.city.trim();
-                    }
-                    if (updateEvent.location.state) {
-                        updateEvent.location.state = updateEvent.location.state.trim();
-                    }
-                    if (updateEvent.location.zip_code) {
-                        updateEvent.location.zip_code = updateEvent.location.zip_code.trim();
-                    }
+                    updateEvent.location.address = updateEvent.location.address?.trim() || "";
+                    updateEvent.location.city = updateEvent.location.city?.trim() || "";
+                    updateEvent.location.state = updateEvent.location.state?.trim() || "";
+                    updateEvent.location.zip_code = updateEvent.location.zip_code?.trim() || "";
                     if (updateEvent.location.coordinates) {
-                        if (!isValidCoordinate(updateEvent.location.coordinates.latitude, updateEvent.location.coordinates.longitude)) {
-                            errors.push(new ValidationError(`Event at with id ${updateEvent.id} has invalid coordinates`));
+                        if (!isValidCoordinate(
+                            updateEvent.location.coordinates.latitude,
+                            updateEvent.location.coordinates.longitude
+                        )) {
+                            errors.push(new ValidationError(`Event at index ${index} has invalid coordinates`));
                         }
                     }
                 }
+                if (updateEvent.ticket_tiers) {
+                    updateEvent.ticket_tiers = updateEvent.ticket_tiers?.map((tier) => {
+                        if (tier.id) {
+                            errors.push(new ValidationError(`Ticket tier id ${tier.id} is not allowed to be updated`));
+                        }
+                        if (tier.name) {
+                            tier.name = tier.name?.trim() || "";
+                        }
+                        if (tier.description) {
+                            tier.description = tier.description?.trim() || "";
+                        }
+                        if (tier.price) {
+                            if (tier.price < 0 || !Number.isInteger(tier.price)) {
+                                errors.push(new ValidationError(`Ticket tier price ${tier.price} is not allowed to be updated`));
+                            }
+                        }
+                        if (tier.capacity) {
+                            if (tier.capacity < 0 || !Number.isInteger(tier.capacity)) {
+                                errors.push(new ValidationError(`Ticket tier capacity ${tier.capacity} is not allowed to be updated`));
+                            }
+                        }
+                        if (tier.number_remaining) {
+                            if (tier.number_remaining < 0 || !Number.isInteger(tier.number_remaining)) {
+                                errors.push(new ValidationError(`Ticket tier number remaining ${tier.number_remaining} is not allowed to be updated`));
+                            }
+                        }                    
+                        if (tier.sales_window.duration < 0 || !Number.isInteger(tier.sales_window.duration)) {
+                            errors.push(new ValidationError(`Ticket tier sales window duration must be non-negative integers`));
+                        }
+                        tier.sales_window.timezone = tier.sales_window.timezone?.trim() || "";
+                        return tier
+                    });
+                }
                 return updateEvent;
-            }));
+            });
 
             if (errors.length > 0) {
                 const errorMessages = errors.map(e => e.message).join(';\n');
                 throw new ValidationError(`Validation failed: ${errorMessages}`);
             }
 
-            return Promise.resolve(cleanedUpdateEvents);
+            return cleanedUpdateEvents;
         }
     }
 

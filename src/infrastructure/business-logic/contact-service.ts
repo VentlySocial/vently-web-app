@@ -14,22 +14,13 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
 
             const errors: ValidationError[] = [];
             
-            const cleanedContacts: Contact[] = [];
-            createContacts.forEach((createContact, index) => {
-                if (createContact.name) {
-                    if (!createContact.name.first_name) {
-                        errors.push(new ValidationError(`User at index ${index} has no first name`));
-                    } else {
-                        createContact.name.first_name = createContact.name.first_name.trim();
-                    }
-                    if (!createContact.name.last_name) {
-                        errors.push(new ValidationError(`User at index ${index} has no last name`));
-                    } else {
-                        createContact.name.last_name = createContact.name.last_name.trim();
-                    }
-                } else {
-                    errors.push(new ValidationError(`User at index ${index} has no name`));
-                }
+            const cleanedContacts = createContacts.map((createContact, index) => {
+
+                //Validate name
+                createContact.name.first_name = createContact.name.first_name?.trim() || "";
+                createContact.name.last_name = createContact.name.last_name?.trim() || "";
+
+                //Validate phone number
                 if (!createContact.phone_number) {
                     errors.push(new ValidationError(`User at index ${index} has no phone number`));
                 } else {
@@ -43,10 +34,28 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
                         }
                     }
                 }
-                createContact.image_url = createContact.image_url?.trim() || null
+
+                //Validate image url
+                createContact.image_url = createContact.image_url?.trim() || null;
+
+                //Validate is assigned
                 if (!createContact.community_id) {
                     errors.push(new ValidationError(`User at index ${index} has no associated community id`));
                 }
+
+                //We want to remove date_created from the contact object, since it is assigned automatically by MongoDB
+                if ('date_created' in createContact) {
+                    const { date_created, ...contactWithoutDateCreated } = createContact;
+                    Object.assign(createContact, contactWithoutDateCreated);
+                }
+
+                //We want to remove last_active from the contact object, since it is assigned automatically by MongoDB
+                if ('last_active' in createContact) {
+                    const { last_active, ...contactWithoutLastActive } = createContact;
+                    Object.assign(createContact, contactWithoutLastActive);
+                }
+
+                //Validate status
                 if (!createContact.status) {
                     errors.push(new ValidationError(`User at index ${index} has no status`));
                 } else {
@@ -54,34 +63,60 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
                         errors.push(new ValidationError(`User at index ${index} has an invalid status`));
                     }
                 }
-                cleanedContacts.push(createContact);
+                return createContact;
             });
-            
-            await Promise.all(cleanedContacts.map(async (cleanCreateContact, index) => {
-                const missingCommunityIds = await communityRepository.missingIds([cleanCreateContact.community_id]);
-                if (missingCommunityIds.length > 0) {
-                    errors.push(new ValidationError(`Contact at index ${index} has an invalid community ids of ${missingCommunityIds.join(', ')}`));
+
+            // Validate existence of referenced mongoDB documents
+            try {
+                await Promise.all(cleanedContacts.map(async (cleanCreateContact, index) => {
+                    //Check if the input mongoose.Types.ObjectId exists in the database
+                    try {
+                    const missingCommunityIds = await communityRepository.missingIds([cleanCreateContact.community_id]);
+                    if (missingCommunityIds.length > 0) {
+                        errors.push(new ValidationError(`Contact at index ${index} has an invalid community ids of ${missingCommunityIds.join(', ')}`));
+                    }
+                } catch (error) {
+                    errors.push(new ValidationError(`Failed to validate communities for contact ${cleanCreateContact._id}: ${error instanceof Error ? error.message : 'Unknown error'}`));
                 }
                 if (cleanCreateContact.purchases) {
-                    const missingSalesIds = await ticketSaleRepository.missingIds(cleanCreateContact.purchases);
-                    if (missingSalesIds.length > 0) {
-                        errors.push(new ValidationError(`Contact at index ${index} has an invalid sales ids of ${missingSalesIds.join(', ')}`));
+                    try {
+                        const missingSalesIds = await ticketSaleRepository.missingIds(cleanCreateContact.purchases);
+                        if (missingSalesIds.length > 0) {
+                            errors.push(new ValidationError(`Contact at index ${index} has an invalid sales ids of ${missingSalesIds.join(', ')}`));
+                        }
+                    } catch (error) {
+                        errors.push(new ValidationError(`Failed to validate sales for contact ${cleanCreateContact._id}: ${error instanceof Error ? error.message : 'Unknown error'}`));
                     }
+                    }
+                }));
+            } catch (error) {
+                if (error instanceof Error) {
+                    errors.push(new ValidationError(`Failed to validate communities: ${error.message}`));
+                } else {
+                    errors.push(new ValidationError('Failed to validate communities: Unknown error'));
                 }
-            }));
-
+            }
             if (errors.length > 0) {
                 const errorMessages = errors.map(e => e.message).join(';\n');
                 throw new ValidationError(`Validation failed: ${errorMessages}`);
             }
             
-            return Promise.resolve(cleanedContacts);
+            return cleanedContacts;
         }
+
         this.cleanUpdate = async (updateContacts: UpdateContact[]): Promise<UpdateContact[]> => {    
             const errors: ValidationError[] = [];
             const cleanedUpdateContacts = updateContacts.map(updateContact => {
                 if (updateContact.phone_number) {
-                    updateContact.phone_number = normalizePhoneNumber(updateContact.phone_number);
+                    try {
+                        updateContact.phone_number = normalizePhoneNumber(updateContact.phone_number);
+                    } catch (error) {
+                        if (error instanceof Error && error.message === 'Invalid phone number') {
+                            errors.push(new ValidationError('UpdateContact with id ' + updateContact._id + ' has an invalid phone number'));
+                        } else {
+                            throw error;
+                        }
+                    }
                 }
                 if (updateContact.name) {
                     if (updateContact.name.first_name) {
