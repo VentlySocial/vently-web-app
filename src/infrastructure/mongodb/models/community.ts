@@ -91,6 +91,7 @@ const communitySchema = new Schema<Community>({
             required: true,
         },
         domain_type: {
+            type: String,
             required: true,
             enum: DomainType,
         },

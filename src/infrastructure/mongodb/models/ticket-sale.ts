@@ -48,12 +48,12 @@ const ticketSaleSchema = new Schema<TicketSale>({
       type: Number,
       required: true,
       default: () => Date.now(),
-    },
-    validate: {
-      validator: function(value: number) {
-        return Number.isInteger(value);
+      validate: {
+        validator: function(value: number) {
+          return Number.isInteger(value);
+        },
+        message: 'Purchase date must be an integer',
       },
-      message: 'Purchase date must be an integer',
     },
   },
   price: {
