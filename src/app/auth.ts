@@ -1,13 +1,8 @@
 import userService from "@/infrastructure/business-logic/user-service";
 import { verifyCode } from "@/infrastructure/twillio/twilio-verify";
-import type {
-  GetServerSidePropsContext,
-  NextApiRequest,
-  NextApiResponse,
-} from "next"
 import { z } from "zod";
-import type { NextAuthOptions } from "next-auth"
-import { getServerSession } from "next-auth"
+import type { NextAuthConfig } from "next-auth"
+import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials";
 
 // You'll need to import and pass this
@@ -16,6 +11,7 @@ export const config = {
   pages: {
     signIn: '/login',
   },
+  basePath: "/auth",
   providers: [
     Credentials({
       id: 'phone',
@@ -60,14 +56,6 @@ export const config = {
       }
     })
   ]
-} satisfies NextAuthOptions
+} satisfies NextAuthConfig
 
-// Use it in server contexts
-export function auth(
-  ...args:
-    | [GetServerSidePropsContext["req"], GetServerSidePropsContext["res"]]
-    | [NextApiRequest, NextApiResponse]
-    | []
-) {
-  return getServerSession(...args, config)
-}
+export const { auth, signIn, signOut } = NextAuth(config)
