@@ -87,8 +87,10 @@ contactSchema.index({
     community_id: 1,
     last_active: -1,
 });
-contactSchema.index({ 
-    phone_number: 1,
+contactSchema.index({
+    community_id: 1,
+    'name.first_name': 'text',
+    'name.last_name': 'text',
 });
 
 // Set date_created only on new documents
@@ -98,12 +100,6 @@ contactSchema.pre('save', function(next) {
         this.last_active = new Date(this.date_created)
     }
     next();
-});
-
-contactSchema.index({
-    community_id: 1,
-    'name.first_name': 'text',
-    'name.last_name': 'text',
 });
 
 //Create and export the model
