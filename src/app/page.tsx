@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
-import { getSession } from 'next-auth/react';
+import { auth } from '@/app/auth';
 
 export default async function HomePage() {
-  const session = await getSession();
+  const session = await auth();
   if (!session || session.user === null) {
     redirect('/login');
   } else {

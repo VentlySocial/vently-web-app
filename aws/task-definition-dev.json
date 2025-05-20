@@ -32,7 +32,42 @@
             "mountPoints": [],
             "volumesFrom": [],
             "secrets": [
-                
+                {
+                    "name": "MONGODB_URI",
+                    "valueFrom": "arn:aws:secretsmanager:us-west-1:122610503344:secret:vently/dev/mongodb-uri"
+                },
+                {
+                    "name": "NEXTAUTH_SECRET",
+                    "valueFrom": "arn:aws:secretsmanager:us-west-1:122610503344:secret:vently/dev/nextauth-secret"
+                },
+                {
+                    "name": "MONGODB_USERNAME",
+                    "valueFrom": "arn:aws:secretsmanager:us-west-1:122610503344:secret:vently/dev/mongodb-username"
+                },
+                {
+                    "name": "MONGODB_PASSWORD",
+                    "valueFrom": "arn:aws:secretsmanager:us-west-1:122610503344:secret:vently/dev/mongodb-password"
+                }
+                {
+                    "name": "TWILIO_ACCOUNT_SID",
+                    "valueFrom": "arn:aws:secretsmanager:us-west-1:122610503344:secret:vently/dev/twilio-account-sid"
+                },
+                {
+                    "name": "TWILIO_AUTH_TOKEN",
+                    "valueFrom": "arn:aws:secretsmanager:us-west-1:122610503344:secret:vently/dev/twilio-auth-token"
+                },
+                {
+                    "name": "TWILIO_VERIFY_SERVICE_SID",
+                    "valueFrom": "arn:aws:secretsmanager:us-west-1:122610503344:secret:vently/dev/twilio-verify-service-sid"
+                },
+                {
+                    "name": "TWILIO_SID",
+                    "valueFrom": "arn:aws:secretsmanager:us-west-1:122610503344:secret:vently/dev/twilio-sid"
+                },
+                {
+                    "name": "TWILIO_SECRET",
+                    "valueFrom": "arn:aws:secretsmanager:us-west-1:122610503344:secret:vently/dev/twilio-secret"
+                }
             ],
             "logConfiguration": {
                 "logDriver": "awslogs",

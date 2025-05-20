@@ -1,3 +1,5 @@
+'use client'
+
 import {
   Box,
   Button,
@@ -6,10 +8,52 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import React, { JSX } from 'react';
+import React, { JSX, useState } from 'react';
 import { VentlyLogo } from './custom-icons';
 
 const SignIn = (): JSX.Element => {
+  const [showVerification, setShowVerification] = useState(false);
+  const [phoneNumber, setPhoneNumber] = useState('');
+
+  const handleSendCode = async () => {
+    try {
+      const response = await fetch('/api/auth/send', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ phoneNumber })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to send verification code');
+      }
+      setShowVerification(true);
+    } catch (error) {
+      console.error('Error sending verification code:', error);
+    }
+  };
+
+  const handleVerifyCode = async () => {
+    try {
+      const code = (document.getElementById('verification-code') as HTMLInputElement).value;
+      const response = await fetch('/api/auth/verify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ phoneNumber, code })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to verify code');
+      }
+      // Handle successful verification - you might want to redirect or update state
+    } catch (error) {
+      console.error('Error verifying code:', error);
+    }
+  };
+
   return (
     <Paper
       sx={{
@@ -31,7 +75,6 @@ const SignIn = (): JSX.Element => {
               top: '7px',
               left: '5px',
             }}>
-            {/* This would be your logo component */}
             <Box
               component='div'
               sx={{
@@ -40,7 +83,6 @@ const SignIn = (): JSX.Element => {
                 mt: '-7.33px',
                 mb: '-7.33px',
               }}>
-              {/* Placeholder for the Icon component */}
               <VentlyLogo />
             </Box>
             <Typography
@@ -65,49 +107,86 @@ const SignIn = (): JSX.Element => {
             lineHeight: 1.235,
             fontWeight: 400,
           }}>
-          Sign in
+          {showVerification ? 'Enter Verification Code' : 'Sign in'}
         </Typography>
 
         {/* Form fields */}
         <Stack spacing={6}>
           <Stack spacing={2}>
-            <Stack key='phone-number' spacing={1}>
-              <Typography
-                sx={{
-                  fontFamily: "'Roboto-Regular', Helvetica",
-                  color: '#ffffffb2',
-                  fontSize: '16px',
-                  lineHeight: '24px',
-                  letterSpacing: '0.15px',
-                }}>
-                Phone Number
-              </Typography>
-              <TextField
-                fullWidth
-                id='phone-number'
-                placeholder='+1'
-                InputProps={{
-                  sx: {
-                    height: '68px',
-                    bgcolor: '#05070a',
-                    borderRadius: '12px',
-                    border: '1px solid #222631',
+            {!showVerification ? (
+              <Stack key='phone-number' spacing={1}>
+                <Typography
+                  sx={{
+                    fontFamily: "'Roboto-Regular', Helvetica",
                     color: '#ffffffb2',
-                    fontSize: '20px',
-                    lineHeight: '32px',
-                    '& .MuiOutlinedInput-notchedOutline': {
-                      border: 'none',
+                    fontSize: '16px',
+                    lineHeight: '24px',
+                    letterSpacing: '0.15px',
+                  }}>
+                  Phone Number
+                </Typography>
+                <TextField
+                  fullWidth
+                  id='phone-number'
+                  placeholder='+1'
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  InputProps={{
+                    sx: {
+                      height: '68px',
+                      bgcolor: '#05070a',
+                      borderRadius: '12px',
+                      border: '1px solid #222631',
+                      color: '#ffffffb2',
+                      fontSize: '20px',
+                      lineHeight: '32px',
+                      '& .MuiOutlinedInput-notchedOutline': {
+                        border: 'none',
+                      },
                     },
-                  },
-                }}
-              />
-            </Stack>
+                  }}
+                />
+              </Stack>
+            ) : (
+              <Stack key='verification-code' spacing={1}>
+                <Typography
+                  sx={{
+                    fontFamily: "'Roboto-Regular', Helvetica",
+                    color: '#ffffffb2',
+                    fontSize: '16px',
+                    lineHeight: '24px',
+                    letterSpacing: '0.15px',
+                  }}>
+                  Verification Code
+                </Typography>
+                <TextField
+                  fullWidth
+                  id='verification-code'
+                  placeholder='Enter 6-digit code'
+                  InputProps={{
+                    sx: {
+                      height: '68px',
+                      bgcolor: '#05070a',
+                      borderRadius: '12px',
+                      border: '1px solid #222631',
+                      color: '#ffffffb2',
+                      fontSize: '20px',
+                      lineHeight: '32px',
+                      '& .MuiOutlinedInput-notchedOutline': {
+                        border: 'none',
+                      },
+                    },
+                  }}
+                />
+              </Stack>
+            )}
           </Stack>
 
-          {/* Sign in button */}
+          {/* Action button */}
           <Button
             variant='contained'
             fullWidth
+            onClick={showVerification ? handleVerifyCode : handleSendCode}
             sx={{
               height: '68px',
               bgcolor: 'white',
@@ -126,7 +205,7 @@ const SignIn = (): JSX.Element => {
                 lineHeight: '41.6px',
                 letterSpacing: '0.15px',
               }}>
-              Sign in
+              {showVerification ? 'Verify' : 'Sign in'}
             </Typography>
           </Button>
         </Stack>

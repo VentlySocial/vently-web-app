@@ -163,7 +163,8 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
         const result = await communityService.removeUsersAsAdmin(communityId, userIds);
         return result;
     }
-
+        
 }
 
-export const userService = new UserService();
+const userService = new UserService();
+export default userService;
