@@ -7,8 +7,8 @@ import {
 
 export default function DashboardPage() {
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
+    <Container maxWidth="lg">
+      <Box>
         <Typography variant="h4" component="h1">
           Dashboard
         </Typography>

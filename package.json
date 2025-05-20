@@ -18,13 +18,15 @@
     "@types/uuid": "^10.0.0",
     "lru-cache": "^11.1.0",
     "mongodb": "^6.16.0",
-    "mongoose": "^8.14.1",
+    "mongoose": "^8.15.0",
     "next": "15.3.1",
-    "next-auth": "^4.24.11",
+    "next-auth": "^4.23.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "rxjs": "^7.8.2",
-    "uuid": "^11.1.0"
+    "twilio": "^5.6.1",
+    "uuid": "^11.1.0",
+    "zod": "^3.24.4"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
