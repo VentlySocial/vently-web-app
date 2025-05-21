@@ -5,9 +5,6 @@ import { DomainType, ActiveStatus } from '../models/community';
 
 export async function createMockData() {
     try {
-        // Initialize database
-        await initializeDatabase();
-        
         // Clear existing data
         await Promise.all([
             User.deleteMany({}),
@@ -103,9 +100,14 @@ export async function createMockData() {
         const events = await Event.create([
             {
                 name: 'Tech Conference 2024',
-                description: 'Annual technology conference',
+                description: 'Annual technology conference featuring the latest innovations',
                 image_url: 'https://example.com/tech-conf.jpg',
-                community: communities[0]._id,
+                community_id: communities[0]._id,
+                event_times: {
+                    start_date: new Date('2024-06-15T09:00:00Z'),
+                    end_date: new Date('2024-06-17T17:00:00Z'),
+                    timezone: 'America/Los_Angeles',
+                },
                 location: {
                     address: '789 Conference Center',
                     city: 'San Francisco',
@@ -116,19 +118,21 @@ export async function createMockData() {
                         longitude: -122.4194
                     }
                 },
-                date_created: Date.now(),
-                start_date: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days from now
-                end_date: Date.now() + 8 * 24 * 60 * 60 * 1000,  // 8 days from now
-                ticket_sales: [],
                 activeStatus: ActiveStatus.ACTIVE
             },
             {
                 name: 'Art Exhibition',
-                description: 'Modern art showcase',
+                description: 'Contemporary art exhibition featuring local artists',
                 image_url: 'https://example.com/art-exhibition.jpg',
-                community: communities[1]._id,
+                community_id: communities[1]._id,
+                event_times: {
+                    start_date: new Date('2024-07-01T10:00:00Z'),
+                    end_date: new Date('2024-07-31T18:00:00Z'),
+                    timezone: 'America/New_York',
+                    duration: 31 // days
+                },
                 location: {
-                    address: '321 Gallery Street',
+                    address: '101 Gallery Street',
                     city: 'New York',
                     state: 'NY',
                     zip_code: '10001',
@@ -137,10 +141,6 @@ export async function createMockData() {
                         longitude: -74.0060
                     }
                 },
-                date_created: Date.now(),
-                start_date: Date.now() + 14 * 24 * 60 * 60 * 1000, // 14 days from now
-                end_date: Date.now() + 15 * 24 * 60 * 60 * 1000,  // 15 days from now
-                ticket_sales: [],
                 activeStatus: ActiveStatus.ACTIVE
             }
         ]);
@@ -149,70 +149,50 @@ export async function createMockData() {
         // Create mock ticket sales
         const ticketSales = await TicketSale.create([
             {
-                event: events[0]._id,
-                buyer: users[0]._id,
-                purchase_info: {
-                    purchase_date: Date.now(),
-                    stripe_id: 'mock_stripe_id_1',
-                    amount: 100.00
-                },
+                event_id: events[0]._id,
+                user_id: users[0]._id,
+                quantity: 2,
+                total_price: 199.98,
                 date_created: Date.now(),
-                activeStatus: ActiveStatus.ACTIVE
+                status: 'completed'
             },
             {
-                event: events[1]._id,
-                buyer: users[1]._id,
-                purchase_info: {
-                    purchase_date: Date.now(),
-                    stripe_id: 'mock_stripe_id_2',
-                    amount: 75.00
-                },
+                event_id: events[1]._id,
+                user_id: users[1]._id,
+                quantity: 1,
+                total_price: 49.99,
                 date_created: Date.now(),
-                activeStatus: ActiveStatus.ACTIVE
+                status: 'completed'
             }
         ]);
         console.log('Created mock ticket sales');
 
-        // Update events with ticket sales
-        await Event.updateMany(
-            { _id: { $in: events.map(e => e._id) } },
-            { $set: { ticket_sales: ticketSales.map(ts => ts._id) } }
-        );
-
         // Create mock contacts
-        await Contact.create([
+        const contacts = await Contact.create([
             {
-                phone_number: '+1122334455',
-                name: {
-                    first_name: 'Alice',
-                    last_name: 'Johnson'
-                },
-                image_url: 'https://example.com/alice.jpg',
+                user_id: users[0]._id,
+                community_id: communities[0]._id,
                 date_created: Date.now(),
-                communities: [communities[0]._id],
-                activeStatus: ActiveStatus.ACTIVE
+                status: 'active'
             },
             {
-                phone_number: '+1555666777',
-                name: {
-                    first_name: 'Bob',
-                    last_name: 'Wilson'
-                },
-                image_url: 'https://example.com/bob.jpg',
+                user_id: users[1]._id,
+                community_id: communities[1]._id,
                 date_created: Date.now(),
-                communities: [communities[1]._id],
-                activeStatus: ActiveStatus.ACTIVE
+                status: 'active'
             }
         ]);
         console.log('Created mock contacts');
 
-        console.log('Mock data created successfully!');
+        return {
+            users,
+            communities,
+            events,
+            ticketSales,
+            contacts
+        };
     } catch (error) {
         console.error('Error creating mock data:', error);
-    } finally {
-        // Close the connection
-        await mongoose.connection.close();
+        throw error;
     }
 }
-
-createMockData(); 

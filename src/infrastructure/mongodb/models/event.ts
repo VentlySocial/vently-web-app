@@ -58,8 +58,8 @@ const eventSchema = new Schema<Event>({
       type: Date,
       required: true,
     },
-    duration: {
-      type: Number,
+    end_date: {
+      type: Date,
       required: true,
     },
     timezone: {
@@ -111,7 +111,6 @@ const eventSchema = new Schema<Event>({
           validator: (v: string) => { uuidValidate(v) },
           message: 'ID must be made with v4 from uuid',
         },
-        unique: true,
       },
       name: {
         type: String,
@@ -158,7 +157,8 @@ const eventSchema = new Schema<Event>({
         },
       },
     }],
-    default: []
+    default: [],
+    required: false,
   },
   sales: [{
     ticket_sale_id: {
@@ -197,6 +197,16 @@ eventSchema.index({
 eventSchema.index({
   name: 'text',
   description: 'text',
+});
+
+// to ensure ticket_tier.id uniqueness while allowing for empty ticket_tiers array
+eventSchema.index({ 
+  'ticket_tiers.id': 1 
+}, { 
+  unique: true,
+  partialFilterExpression: { 
+    'ticket_tiers': { $exists: true, $ne: [] }  // Only apply when ticket_tiers exists and is not empty
+  }
 });
 
 // Create and export the model

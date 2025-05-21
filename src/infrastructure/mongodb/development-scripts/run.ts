@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { testDatabase } from './test-db';
 import { createMockData } from './mock-data';
-
+import { initializeDatabase } from '../models';
 const command = process.argv[2];
 
 if (!command) {
@@ -11,11 +11,17 @@ if (!command) {
 
 async function main() {
     try {
+        // Initialize database connection once
+        await initializeDatabase();
+        console.log('Connected to MongoDB');
+
         switch (command) {
             case 'test':
                 await testDatabase();
                 break;
             case 'mock':
+                //create mock data in sequence
+                console.log('Creating mock data...');
                 await createMockData();
                 break;
             default:
