@@ -19,11 +19,6 @@ export async function initializeDatabase() {
     return db;
 }
 
-// Initialize DB on import
-initializeDatabase().catch(err => {
-    console.error('Failed to initialize database:', err);
-});
-
 /**
  * Helper function to create a model with a specific collection name
  * @param modelName The singular name of the model (e.g., 'Community')
