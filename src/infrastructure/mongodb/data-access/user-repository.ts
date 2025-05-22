@@ -2,7 +2,7 @@ import { User, UpdateUser } from '../models/user';
 import { BaseRepository } from './base-repository';
 import { Community } from '../models/community';
 import { communityRepository } from './community-repository';
-import { toMongooseId } from '@/infrastructure/utils/mongooseId';
+import { toMongooseId } from '../../utils/mongooseId';
 
 export class UserRepository extends BaseRepository<User, UpdateUser> {
     constructor() {

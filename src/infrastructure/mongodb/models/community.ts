@@ -49,7 +49,7 @@ const communitySchema = new Schema<Community>({
     },
     image_url: {
         type: String,
-        required: true,
+        required: false,
         default: null,
     },
     owner: {
