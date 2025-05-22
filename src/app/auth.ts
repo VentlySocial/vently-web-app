@@ -1,14 +1,10 @@
 import userService from "@/infrastructure/business-logic/user-service";
 import { verifyCode } from "@/infrastructure/twillio/twilio-verify";
-
 import { z } from "zod";
-import type { NextAuthConfig } from "next-auth"
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials";
 
-// You'll need to import and pass this
-// to `NextAuth` in `app/api/auth/[...nextauth]/route.ts`
-export const config = {
+export const { auth, handlers, signIn, signOut } = NextAuth({
   pages: {
     signIn: '/login',
   },
@@ -16,17 +12,18 @@ export const config = {
   secret: "secret",
   providers: [
     Credentials({
-      id: 'phone',
-      name: 'Phone Number',
       credentials: {
         phoneNumber: { label: "Phone Number", type: "tel" },
         code: { label: "Verification Code", type: "text" }
       },
       async authorize(credentials) {
+
+        console.log(credentials);
+
         const parsedCredentials = z
-          .object({ 
+          .object({
             phoneNumber: z.string().min(10),
-            code: z.string().length(6)
+            code: z.string().length(5)
           })
           .safeParse(credentials);
 
@@ -35,10 +32,12 @@ export const config = {
         }
 
         const { phoneNumber, code } = parsedCredentials.data;
-        
+
+        console.log(phoneNumber, code);
+
         // Verify the code using Twilio
         const isValid = await verifyCode(phoneNumber, code);
-        
+
         if (!isValid) {
           return null;
         }
@@ -58,6 +57,4 @@ export const config = {
       }
     })
   ]
-} satisfies NextAuthConfig
-
-export const { auth, signIn, signOut } = NextAuth(config)
+})
