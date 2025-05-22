@@ -48,7 +48,7 @@ const contactSchema = new Schema<Contact>({
     },  
     image_url: {
         type: String,
-        required: true,
+        required: false,
         default: null,
     },
     community_id: {

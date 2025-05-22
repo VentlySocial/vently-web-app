@@ -1,6 +1,11 @@
-export * from './user-service';
-export * from './community-service';
-export * from './event-service';
-export * from './contact-service';
-export * from './ticket-sale-service';
-// Export other services as you create them 
+import { CommunityService } from './community-service';
+import { ContactService } from './contact-service';
+import { TicketSaleService } from './ticket-sale-service';
+import { EventService } from './event-service';
+import { UserService } from './user-service';
+
+export const userService = new UserService();
+export const communityService = new CommunityService();
+export const eventService = new EventService();
+export const contactService = new ContactService();
+export const ticketSaleService = new TicketSaleService();
