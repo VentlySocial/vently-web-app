@@ -1,5 +1,6 @@
 import userService from "@/infrastructure/business-logic/user-service";
 import { verifyCode } from "@/infrastructure/twillio/twilio-verify";
+
 import { z } from "zod";
 import type { NextAuthConfig } from "next-auth"
 import NextAuth from "next-auth"
@@ -12,6 +13,7 @@ export const config = {
     signIn: '/login',
   },
   basePath: "/auth",
+  secret: "secret",
   providers: [
     Credentials({
       id: 'phone',
