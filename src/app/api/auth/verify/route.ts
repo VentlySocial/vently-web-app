@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { config } from '@/app/auth';
-import NextAuth from 'next-auth';
+import { signIn } from '@/app/auth';
 
 export async function POST(request: Request) {
   try {
@@ -12,9 +11,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-
-    const { signIn } = NextAuth(config);
-
+    
     const session = await signIn('credentials', {
       phoneNumber,
       code,

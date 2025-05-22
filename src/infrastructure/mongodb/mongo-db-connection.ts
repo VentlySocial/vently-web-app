@@ -30,13 +30,7 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
   }
 
   if (!cached.promise) {
-    const opts = {
-      ...mongodbConfig.options,
-      user: mongodbConfig.auth.username,
-      pass: mongodbConfig.auth.password,
-    };
-
-    cached.promise = mongoose.connect(mongodbConfig.uri, opts);
+    cached.promise = mongoose.connect(mongodbConfig.uri, mongodbConfig.options);
   }
 
   try {
