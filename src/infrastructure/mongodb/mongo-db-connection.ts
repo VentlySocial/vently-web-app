@@ -1,12 +1,6 @@
 import mongoose from 'mongoose';
 import { mongodbConfig } from './mongo-db-config';
 
-if (!mongodbConfig.uri) {
-  throw new Error(
-    'Please define the MONGODB_URI environment variable inside .env.local'
-  );
-}
-
 interface MongooseCache {
   conn: typeof mongoose | null;
   promise: Promise<typeof mongoose> | null;
@@ -29,13 +23,7 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
   }
 
   if (!cached.promise) {
-    const opts = {
-      ...mongodbConfig.options,
-      user: mongodbConfig.auth.username,
-      pass: mongodbConfig.auth.password,
-    };
-
-    cached.promise = mongoose.connect(mongodbConfig.uri, opts);
+    cached.promise = mongoose.connect(mongodbConfig.uri, mongodbConfig.options);
   }
 
   try {
