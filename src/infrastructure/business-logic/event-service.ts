@@ -9,7 +9,7 @@ import { ticketSaleRepository } from '../mongodb/data-access/ticket-sale-reposit
 import { contactRepository } from '../mongodb/data-access/contact-repository';
 import { TicketSale } from '../mongodb/models/ticket-sale';
 import { Sale } from '../mongodb/models/sub-models/sale';
-
+import { v4 as uuidv4 } from 'uuid';
 export class EventService extends BaseService<Event, UpdateEvent, EventRepository> {
 
     constructor() {
@@ -50,7 +50,7 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
                 }
                 
                 createEvent.ticket_tiers = createEvent.ticket_tiers?.map((tier) => {
-                    tier.id = tier.id.trim();
+                    tier.id = uuidv4();
                     tier.name = tier.name?.trim() || "";
                     tier.description = tier.description?.trim() || "";
                     if (tier.price && (tier.price < 0 || !Number.isInteger(tier.price))) {
@@ -296,5 +296,3 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
         return event;
     }
 }
-
-export const eventService = new EventService(); 

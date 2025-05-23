@@ -5,8 +5,8 @@ import { TicketSale, TicketSaleStatus, UpdateTicketSale } from '../mongodb/model
 import { contactRepository } from '../mongodb/data-access';
 import { TicketTier } from '../mongodb/models/sub-models/ticket-tier';
 import { validate as uuidValidate } from 'uuid';
-import { contactService } from './contact-service';
-import { eventService } from './event-service';
+import { eventService, contactService } from './index';
+
 export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale, TicketSaleRepository> {
 
     constructor() {
@@ -149,5 +149,3 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
         return ticketSaleRepository.findByContact(new mongoose.Types.ObjectId(contactId));
     }
 }
-
-export const ticketSaleService = new TicketSaleService(); 
