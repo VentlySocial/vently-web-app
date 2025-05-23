@@ -195,5 +195,3 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
         return contact;
     }
 }
-
-export const contactService = new ContactService(); 

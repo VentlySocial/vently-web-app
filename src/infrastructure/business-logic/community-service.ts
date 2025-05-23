@@ -281,5 +281,3 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
     }
 
 }
-
-export const communityService = new CommunityService(); 

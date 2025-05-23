@@ -58,19 +58,15 @@ const contactSchema = new Schema<Contact>({
     },
     date_created: {
         type: Number,
-        required: true,
-        default: () => Date.now(),
+        required: false,
     },
     last_active: {
         type: Date,
-        required: true,
-        default: function() {
-            return this.date_created;
-        },
+        required: false,
     },
     purchases: {
         type: [mongoose.Schema.Types.ObjectId],
-        required: true,
+        required: false,
         ref: 'TicketSale',
         default: [],
     },
