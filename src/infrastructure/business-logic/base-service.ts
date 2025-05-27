@@ -94,6 +94,13 @@ export abstract class BaseService<
         return items;
     }
 
+    /**
+     * get all items in the collection
+     */
+    async getItems() {
+        return await this.repository.find({});
+    }
+
     //retrieve most recent by mongo, update the item, then save
     //Do by the service
     /**
