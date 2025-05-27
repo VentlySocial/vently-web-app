@@ -73,11 +73,62 @@ export async function createMockData() {
             {
                 community_id: communities[0]._id as mongoose.Types.ObjectId,
                 name: 'Tech Conference 2024',
-                image_url: 'https://example.com/tech-conf.jpg',
+                image_url: null,
                 description: 'Annual technology conference',
                 event_times: {
                     start_date: new Date('2024-06-01T09:00:00Z'),
                     end_date: new Date('2024-06-03T17:00:00Z'),
+                    timezone: 'America/Los_Angeles'
+                },
+                status: EventStatus.PUBLISHED,
+                location: {
+                    address: '789 Conference Center',
+                    city: 'San Francisco',
+                    state: 'CA',
+                    zip_code: '94105',
+                    coordinates: {
+                        latitude: 37.7749,
+                        longitude: -122.4194
+                    }
+                },
+                ticket_tiers: [
+                    {
+                        id: 'vip-pass',
+                        name: 'VIP Pass',
+                        description: 'Full access to all events',
+                        price: 49900, // $499.00
+                        capacity: 100,
+                        number_remaining: 100,
+                        sales_window: {
+                            date: new Date('2024-01-01T00:00:00Z'),
+                            duration: 15552000, // 6 months in seconds
+                            timezone: 'America/Los_Angeles'
+                        }
+                    },
+                    {
+                        id: 'general-admission',
+                        name: 'General Admission',
+                        description: 'Standard conference access',
+                        price: 19900, // $199.00
+                        capacity: 500,
+                        number_remaining: 500,
+                        sales_window: {
+                            date: new Date('2024-01-01T00:00:00Z'),
+                            duration: 15552000,
+                            timezone: 'America/Los_Angeles'
+                        }
+                    }
+                ],
+                sales: []
+            },
+            {
+                community_id: communities[0]._id as mongoose.Types.ObjectId,
+                name: 'Tech Conference 2025',
+                image_url: null,
+                description: 'Annual technology conference 2',
+                event_times: {
+                    start_date: new Date('2025-06-01T09:00:00Z'),
+                    end_date: new Date('2025-06-03T17:00:00Z'),
                     timezone: 'America/Los_Angeles'
                 },
                 status: EventStatus.PUBLISHED,
@@ -153,6 +204,16 @@ export async function createMockData() {
         const ticketSales = await ticketSaleService.createItems([
             {
                 event_id: events[0]._id as mongoose.Types.ObjectId,
+                contact_id: contacts[1]._id as mongoose.Types.ObjectId,
+                status: TicketSaleStatus.ACTIVE,
+                ticket_tier_id: events[0].ticket_tiers[1].id,
+                purchase_info: {
+                    purchase_date: Date.now(),
+                    stripe_id: '1234567890'
+                },
+                price: 19900,
+            },{
+                event_id: events[0]._id as mongoose.Types.ObjectId,
                 contact_id: contacts[0]._id as mongoose.Types.ObjectId,
                 status: TicketSaleStatus.ACTIVE,
                 ticket_tier_id: events[0].ticket_tiers[0].id,
@@ -161,9 +222,64 @@ export async function createMockData() {
                     stripe_id: '1234567890'
                 },
                 price: 49900,
-            }
+            },{
+                event_id: events[0]._id as mongoose.Types.ObjectId,
+                contact_id: contacts[0]._id as mongoose.Types.ObjectId,
+                status: TicketSaleStatus.ACTIVE,
+                ticket_tier_id: events[0].ticket_tiers[1].id,
+                purchase_info: {
+                    purchase_date: Date.now(),
+                    stripe_id: '1234567890'
+                },
+                price: 19900,
+            },{
+                event_id: events[1]._id as mongoose.Types.ObjectId,
+                contact_id: contacts[1]._id as mongoose.Types.ObjectId,
+                status: TicketSaleStatus.ACTIVE,
+                ticket_tier_id: events[1].ticket_tiers[0].id,
+                purchase_info: {
+                    purchase_date: Date.now(),
+                    stripe_id: '1234567890'
+                },
+                price: 49900,
+            },{
+                event_id: events[1]._id as mongoose.Types.ObjectId,
+                contact_id: contacts[0]._id as mongoose.Types.ObjectId,
+                status: TicketSaleStatus.ACTIVE,
+                ticket_tier_id: events[1].ticket_tiers[0].id,
+                purchase_info: {
+                    purchase_date: Date.now(),
+                    stripe_id: '1234567890'
+                },
+                price: 49900,
+            },{
+                event_id: events[1]._id as mongoose.Types.ObjectId,
+                contact_id: contacts[1]._id as mongoose.Types.ObjectId,
+                status: TicketSaleStatus.ACTIVE,
+                ticket_tier_id: events[1].ticket_tiers[1].id,
+                purchase_info: {
+                    purchase_date: Date.now(),
+                    stripe_id: '1234567890'
+                },
+                price: 19900,
+            },{
+                event_id: events[0]._id as mongoose.Types.ObjectId,
+                contact_id: contacts[0]._id as mongoose.Types.ObjectId,
+                status: TicketSaleStatus.ACTIVE,
+                ticket_tier_id: events[0].ticket_tiers[0].id,
+                purchase_info: {
+                    purchase_date: Date.now(),
+                    stripe_id: '1234567890'
+                },
+                price: 49900,
+            },
         ] as unknown as TicketSale[]);
         console.log('Created mock ticket sales', ticketSales);
+        const newEvents = await eventService.getItems();
+        console.log('New events', newEvents);
+        const newContacts = await contactService.getItems();
+        console.log('New contacts', newContacts);
+        console.log('All mock data created');
     } catch (error) {
         console.error('Error creating mock data:\n', error);
         throw error;
