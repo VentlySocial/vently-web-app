@@ -52,7 +52,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
         return {
           phoneNumber: user[0].phone_number,
           name: `${user[0].name.first_name} ${user[0].name.last_name}`,
-          image: user[0].image_url || null
+          image: user[0].image_url || null,
         };
       }
     })

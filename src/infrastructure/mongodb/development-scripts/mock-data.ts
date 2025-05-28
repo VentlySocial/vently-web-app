@@ -171,7 +171,32 @@ export async function createMockData() {
                     }
                 ],
                 sales: []
-            }
+            },            
+            {
+                community_id: communities[0]._id as mongoose.Types.ObjectId,
+                name: 'Tech Conference 2026',
+                image_url: null,
+                description: 'Annual technology conference 3',
+                event_times: {
+                    start_date: new Date('2026-06-01T09:00:00Z'),
+                    end_date: new Date('2026-06-03T17:00:00Z'),
+                    timezone: 'America/Los_Angeles'
+                },
+                status: EventStatus.PUBLISHED,
+                location: {
+                    address: '789 Conference Center',
+                    city: 'San Francisco',
+                    state: 'CA',
+                    zip_code: '94105',
+                    coordinates: {
+                        latitude: 37.7749,
+                        longitude: -122.4194
+                    }
+                },
+                ticket_tiers: [],
+                sales: []
+            },
+
         ] as unknown as Event[]);
         console.log('Created mock events', events);
         console.log('Events ticket tiers', events.map(event => event.ticket_tiers));

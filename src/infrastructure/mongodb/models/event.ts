@@ -114,15 +114,17 @@ const eventSchema = new Schema<Event>({
       },
       name: {
         type: String,
-        required: true,
-        minlength: 1,
+        required: false,
+        minlength: 0,
         maxlength: 50,
+        default: "",
       },
       description: {
         type: String,
-        required: true,
-        minlength: 1,
+        required: false,
+        minlength: 0,
         maxlength: 500,
+        default: "",
       },
       price: {
         type: Number,
