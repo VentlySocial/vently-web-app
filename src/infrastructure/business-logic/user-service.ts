@@ -1,8 +1,8 @@
 import { UserRepository, userRepository } from '../mongodb/data-access/user-repository';
-import { User, UpdateUser } from '@/infrastructure/mongodb/models/user';
+import { User, UpdateUser } from '../mongodb/models/user';
 import { normalizePhoneNumber } from '../utils/phoneNumber';
 import { BaseService, ValidationError } from './base-service';
-import { communityService } from './community-service';
+import { communityService } from './index';
 import { Community } from '../mongodb/models/community';
 import { communityRepository } from '../mongodb/data-access/community-repository';
 

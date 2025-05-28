@@ -62,8 +62,8 @@ export abstract class BaseService<
     async createItems(items: T[]) {
         const cleanedItems = await this.cleanCreate(items);
         const createdItems = await this.repository.createMany(cleanedItems);
-        this.postCreate(createdItems);
-        return createdItems;
+        const postCreatedItems = await this.postCreate(createdItems);
+        return postCreatedItems;
     }
 
     /**
@@ -92,6 +92,13 @@ export abstract class BaseService<
             throw new NotFoundError(this.model.modelName, missingIds.join(', '));
         }
         return items;
+    }
+
+    /**
+     * get all items in the collection
+     */
+    async getItems() {
+        return await this.repository.find({});
     }
 
     //retrieve most recent by mongo, update the item, then save

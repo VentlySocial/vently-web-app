@@ -11,8 +11,20 @@ if (!command) {
 
 async function main() {
     try {
-        // Initialize database connection once
+        // Initialize database connection once and wait for it to be fully established
         await initializeDatabase();
+        
+        // Wait for connection to be ready
+        if (mongoose.connection.readyState !== 1) {
+            await new Promise<void>((resolve) => {
+                if (mongoose.connection.readyState === 1) {
+                    resolve();
+                } else {
+                    mongoose.connection.once('connected', () => resolve());
+                }
+            });
+        }
+        
         console.log('Connected to MongoDB');
 
         switch (command) {

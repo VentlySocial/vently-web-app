@@ -1,6 +1,13 @@
 import mongoose from 'mongoose';
 import { mongodbConfig } from './mongo-db-config';
 
+if (!mongodbConfig.uri) {
+  console.log(mongodbConfig);
+  throw new Error(
+    'Please define the MONGODB_URI environment variable inside .env.local'
+  );
+}
+
 interface MongooseCache {
   conn: typeof mongoose | null;
   promise: Promise<typeof mongoose> | null;
