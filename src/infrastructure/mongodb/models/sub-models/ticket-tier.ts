@@ -1,7 +1,7 @@
 export interface TicketTier {
     id: string | null;
-    name: string;
-    description: string;
+    name: string | null;
+    description: string | null;
     //Stored in cents, free if null
     price: number | null;
     //Unlimited capacity if null

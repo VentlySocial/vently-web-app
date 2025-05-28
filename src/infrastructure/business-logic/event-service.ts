@@ -68,7 +68,24 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
                     tier.sales_window.timezone = tier.sales_window.timezone?.trim() || "";
                     validTierIds.push(tier.id);
                     return tier;
-                }); 
+                });
+                
+                if (createEvent.ticket_tiers.length === 0) {
+                    const defaultTier: TicketTier = {
+                        id: uuidv4(),
+                        name: "",
+                        description: "",
+                        price: null,
+                        capacity: null,
+                        number_remaining: null,
+                        sales_window: {
+                            date: new Date(),
+                            duration: Infinity,
+                            timezone: "America/Los_Angeles"
+                        }
+                    }
+                    createEvent.ticket_tiers.push(defaultTier);
+                }
 
                 createEvent.sales = createEvent.sales?.map((sale) => {
                     if (!validTierIds.includes(sale.ticket_tier_id)) {
@@ -248,13 +265,12 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
      * @param ticketTier - The new ticket tier for the event
      * @returns The updated event
      */
-    async addEventTicketTier(eventId: string, ticketTier: TicketTier): Promise<Event> {
-        ticketTier.id = new mongoose.Types.ObjectId().toString();
+    async addEventTicketTiers(eventId: string, ticketTiers: TicketTier[]): Promise<Event> {
         const event = await eventRepository.findById(new mongoose.Types.ObjectId(eventId));
         if (!event) {
             throw new Error(`Event ${eventId} not found`);
         }
-        event.ticket_tiers.push(ticketTier);
+        event.ticket_tiers.push(...ticketTiers);
         await event.save();
         return event;
     }

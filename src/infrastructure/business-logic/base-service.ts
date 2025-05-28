@@ -62,8 +62,8 @@ export abstract class BaseService<
     async createItems(items: T[]) {
         const cleanedItems = await this.cleanCreate(items);
         const createdItems = await this.repository.createMany(cleanedItems);
-        await this.postCreate(createdItems);
-        return createdItems;
+        const postCreatedItems = await this.postCreate(createdItems);
+        return postCreatedItems;
     }
 
     /**
