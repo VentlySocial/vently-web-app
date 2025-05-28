@@ -43,16 +43,16 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
         }
 
         const user = await userService.getUsersByPhoneNumber(phoneNumber);
+        console.log(user);
 
         if (user.length == 0) {
           return null;
         }
 
         return {
-          id: user[0].id.toString(),
           phoneNumber: user[0].phone_number,
           name: `${user[0].name.first_name} ${user[0].name.last_name}`,
-          image: user[0].image_url
+          image: user[0].image_url || null,
         };
       }
     })

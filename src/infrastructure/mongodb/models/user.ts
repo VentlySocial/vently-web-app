@@ -36,7 +36,7 @@ const userSchema = new Schema<User>({
   },
   image_url: {
     type: String,
-    required: true,
+    required: false,
     default: null,
   },
   date_created: {

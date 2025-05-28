@@ -1,4 +1,4 @@
-import { config } from '@/config';
+import { config } from '../../config';
 
 export const mongodbConfig = {
   uri: config.mongodb.uri,
