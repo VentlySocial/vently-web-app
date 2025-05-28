@@ -34,26 +34,6 @@ const SignIn = (): JSX.Element => {
     }
   };
 
-  const handleVerifyCode = async () => {
-    try {
-      const code = (document.getElementById('verification-code') as HTMLInputElement).value;
-      const response = await fetch('/api/auth/verify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ phoneNumber, code })
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to verify code');
-      }
-      // Handle successful verification - you might want to redirect or update state
-    } catch (error) {
-      console.error('Error verifying code:', error);
-    }
-  };
-
   return (
     <Paper
       sx={{
@@ -114,6 +94,7 @@ const SignIn = (): JSX.Element => {
         <Stack spacing={6}>
           <Stack spacing={2}>
             {!showVerification ? (
+              
               <Stack key='phone-number' spacing={1}>
                 <Typography
                   sx={{
@@ -127,7 +108,7 @@ const SignIn = (): JSX.Element => {
                 </Typography>
                 <TextField
                   fullWidth
-                  id='phone-number'
+                  id='phoneNumber'
                   placeholder='+1'
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
@@ -146,8 +127,24 @@ const SignIn = (): JSX.Element => {
                     },
                   }}
                 />
+                          <Button
+            variant='contained'
+            fullWidth
+            onClick={handleSendCode}
+            sx={{
+              height: '68px',
+              bgcolor: 'white',
+              borderRadius: '12px',
+              color: 'black',
+              textTransform: 'none',
+              '&:hover': {
+                bgcolor: '#f5f5f5',
+              },
+            }}>Send Code</Button>
               </Stack>
             ) : (
+              <form action="/auth/signIn/credentials" method="POST">
+                <input type="hidden" name="phoneNumber" value={phoneNumber} />
               <Stack key='verification-code' spacing={1}>
                 <Typography
                   sx={{
@@ -161,7 +158,7 @@ const SignIn = (): JSX.Element => {
                 </Typography>
                 <TextField
                   fullWidth
-                  id='verification-code'
+                  id='code'
                   placeholder='Enter 6-digit code'
                   InputProps={{
                     sx: {
@@ -179,14 +176,10 @@ const SignIn = (): JSX.Element => {
                   }}
                 />
               </Stack>
-            )}
-          </Stack>
-
-          {/* Action button */}
-          <Button
+              <Button
             variant='contained'
             fullWidth
-            onClick={showVerification ? handleVerifyCode : handleSendCode}
+            type='submit'
             sx={{
               height: '68px',
               bgcolor: 'white',
@@ -196,18 +189,14 @@ const SignIn = (): JSX.Element => {
               '&:hover': {
                 bgcolor: '#f5f5f5',
               },
-            }}>
-            <Typography
-              sx={{
-                fontFamily: "'Roboto-Medium', Helvetica",
-                fontWeight: 500,
-                fontSize: '26px',
-                lineHeight: '41.6px',
-                letterSpacing: '0.15px',
-              }}>
-              {showVerification ? 'Verify' : 'Sign in'}
-            </Typography>
-          </Button>
+            }}>Verify</Button>
+              </form>
+            )}
+          </Stack>
+
+          {/* Action button */}
+
+
         </Stack>
       </Stack>
     </Paper>
