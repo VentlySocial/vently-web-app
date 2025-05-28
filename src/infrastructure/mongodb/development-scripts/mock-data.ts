@@ -3,6 +3,7 @@ import { DomainType, ActiveStatus } from '../models/community';
 import { userService, communityService, eventService, contactService, ticketSaleService } from '../../business-logic/index';
 import mongoose from 'mongoose';
 import { connectToDatabase } from '../mongo-db-connection';
+import { v4 } from 'uuid';
 
 export async function createMockData() {
     try {
@@ -304,6 +305,21 @@ export async function createMockData() {
         console.log('New events', newEvents);
         const newContacts = await contactService.getItems();
         console.log('New contacts', newContacts);
+
+        const updatedEvent = await eventService.addEventTicketTiers(events[0].id, [{
+            id: v4(),
+            name: 'Another Ticket Tier',
+            description: '',
+            price: 5999,
+            capacity: 100,
+            number_remaining: 100,
+            sales_window: {
+                date: new Date('2024-01-01T00:00:00Z'),
+                duration: 15552000,
+                timezone: 'America/Los_Angeles'
+            }
+        }])
+        console.log('Updated event', updatedEvent);
         console.log('All mock data created');
     } catch (error) {
         console.error('Error creating mock data:\n', error);

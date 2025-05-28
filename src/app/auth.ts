@@ -1,4 +1,4 @@
-import userService from "@/infrastructure/business-logic/user-service";
+import { userService } from "@/infrastructure/business-logic/index";
 import { verifyCode } from "@/infrastructure/twillio/twilio-verify";
 import { z } from "zod";
 import NextAuth from "next-auth"
@@ -43,7 +43,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
         }
 
         const user = await userService.getUsersByPhoneNumber(phoneNumber);
-        console.log(user);
+        console.log('auth',user);
 
         if (user.length == 0) {
           return null;

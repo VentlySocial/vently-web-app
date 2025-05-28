@@ -165,6 +165,3 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
     }
         
 }
-
-const userService = new UserService();
-export default userService;
