@@ -188,6 +188,9 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
                         }
                     }
                 }
+                if (updateEvent.ticket_tiers) {
+                    errors.push(new ValidationError(`Ticket tiers should be updated using the addEventTicketTiers or updateEventTicketTier functions`));
+                }
                 return updateEvent;
             });
 
