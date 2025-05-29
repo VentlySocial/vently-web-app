@@ -18,7 +18,6 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       },
       async authorize(credentials) {
 
-        console.log(credentials);
 
         const parsedCredentials = z
           .object({
@@ -33,7 +32,6 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 
         const { phoneNumber, code } = parsedCredentials.data;
 
-        console.log(phoneNumber, code);
 
         // Verify the code using Twilio
         const isValid = await verifyCode(phoneNumber, code);
@@ -43,7 +41,6 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
         }
 
         const user = await userService.getUsersByPhoneNumber(phoneNumber);
-        console.log('auth',user);
 
         if (user.length == 0) {
           return null;

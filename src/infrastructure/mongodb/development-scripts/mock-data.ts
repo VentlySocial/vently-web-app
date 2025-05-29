@@ -100,6 +100,7 @@ export async function createMockData() {
                         price: 49900, // $499.00
                         capacity: 100,
                         number_remaining: 100,
+                        sold: 0,
                         sales_window: {
                             date: new Date('2024-01-01T00:00:00Z'),
                             duration: 15552000, // 6 months in seconds
@@ -113,6 +114,7 @@ export async function createMockData() {
                         price: 19900, // $199.00
                         capacity: 500,
                         number_remaining: 500,
+                        sold: 0,
                         sales_window: {
                             date: new Date('2024-01-01T00:00:00Z'),
                             duration: 15552000,
@@ -151,6 +153,7 @@ export async function createMockData() {
                         price: 49900, // $499.00
                         capacity: 100,
                         number_remaining: 100,
+                        sold: 0,
                         sales_window: {
                             date: new Date('2024-01-01T00:00:00Z'),
                             duration: 15552000, // 6 months in seconds
@@ -164,6 +167,7 @@ export async function createMockData() {
                         price: 19900, // $199.00
                         capacity: 500,
                         number_remaining: 500,
+                        sold: 0,
                         sales_window: {
                             date: new Date('2024-01-01T00:00:00Z'),
                             duration: 15552000,
@@ -230,14 +234,14 @@ export async function createMockData() {
         const ticketSales = await ticketSaleService.createItems([
             {
                 event_id: events[0]._id as mongoose.Types.ObjectId,
-                contact_id: contacts[1]._id as mongoose.Types.ObjectId,
+                contact_id: contacts[0]._id as mongoose.Types.ObjectId,
                 status: TicketSaleStatus.ACTIVE,
-                ticket_tier_id: events[0].ticket_tiers[1].id,
+                ticket_tier_id: events[0].ticket_tiers[0].id,
                 purchase_info: {
                     purchase_date: Date.now(),
                     stripe_id: '1234567890'
                 },
-                price: 19900,
+                price: 49900,
             },{
                 event_id: events[0]._id as mongoose.Types.ObjectId,
                 contact_id: contacts[0]._id as mongoose.Types.ObjectId,
@@ -251,6 +255,16 @@ export async function createMockData() {
             },{
                 event_id: events[0]._id as mongoose.Types.ObjectId,
                 contact_id: contacts[0]._id as mongoose.Types.ObjectId,
+                status: TicketSaleStatus.ACTIVE,
+                ticket_tier_id: events[0].ticket_tiers[1].id,
+                purchase_info: {
+                    purchase_date: Date.now(),
+                    stripe_id: '1234567890'
+                },
+                price: 19900,
+            },{
+                event_id: events[0]._id as mongoose.Types.ObjectId,
+                contact_id: contacts[1]._id as mongoose.Types.ObjectId,
                 status: TicketSaleStatus.ACTIVE,
                 ticket_tier_id: events[0].ticket_tiers[1].id,
                 purchase_info: {
@@ -288,25 +302,16 @@ export async function createMockData() {
                     stripe_id: '1234567890'
                 },
                 price: 19900,
-            },{
-                event_id: events[0]._id as mongoose.Types.ObjectId,
-                contact_id: contacts[0]._id as mongoose.Types.ObjectId,
-                status: TicketSaleStatus.ACTIVE,
-                ticket_tier_id: events[0].ticket_tiers[0].id,
-                purchase_info: {
-                    purchase_date: Date.now(),
-                    stripe_id: '1234567890'
-                },
-                price: 49900,
             },
         ] as unknown as TicketSale[]);
         console.log('Created mock ticket sales', ticketSales);
         const newEvents = await eventService.getItems();
         console.log('New events', newEvents);
+        console.log("New event Ticket Tiers", newEvents.map(event => event.ticket_tiers));
         const newContacts = await contactService.getItems();
         console.log('New contacts', newContacts);
 
-        const updatedEvent = await eventService.addEventTicketTiers(events[0].id, [{
+        await eventService.addEventTicketTiers((newEvents[0]._id as mongoose.Types.ObjectId).toString(), [{
             id: v4(),
             name: 'Another Ticket Tier',
             description: '',
@@ -320,7 +325,38 @@ export async function createMockData() {
                 timezone: 'America/Los_Angeles'
             }
         }])
-        console.log('Updated event', updatedEvent);
+
+
+        const newEvents2 = await eventService.getItems();
+        const newTicketSales = await ticketSaleService.createItems([
+            {
+                event_id: newEvents2[0]._id as mongoose.Types.ObjectId,
+                contact_id: newContacts[0]._id as mongoose.Types.ObjectId,
+                status: TicketSaleStatus.ACTIVE,
+                ticket_tier_id: newEvents2[0].ticket_tiers[2].id,
+                purchase_info: {
+                    purchase_date: Date.now(),
+                    stripe_id: '1234567890'
+                },
+                price: 5999,
+            },    
+            {
+                event_id: newEvents2[2]._id as mongoose.Types.ObjectId,
+                contact_id: newContacts[0]._id as mongoose.Types.ObjectId,
+                status: TicketSaleStatus.ACTIVE,
+                ticket_tier_id: newEvents2[2].ticket_tiers[0].id,
+                purchase_info: {
+                    purchase_date: Date.now(),
+                    stripe_id: '1234567890'
+                },
+                price: 5999,
+            },
+
+        ] as unknown as TicketSale[])
+        console.log('Created mock ticket sales', newTicketSales);
+        const finalEvents = await eventService.getItems();
+        console.log("finalEvents", finalEvents);
+        console.log("finalEventsTicketTiers", finalEvents.map(event => event.ticket_tiers));
         console.log('All mock data created');
     } catch (error) {
         console.error('Error creating mock data:\n', error);

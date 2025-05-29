@@ -97,7 +97,7 @@ export abstract class BaseService<
     /**
      * get all items in the collection
      */
-    async getItems() {
+    async getItems(): Promise<T[]> {
         return await this.repository.find({});
     }
 
