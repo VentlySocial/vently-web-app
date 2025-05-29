@@ -74,4 +74,4 @@ userSchema.pre('save', function() {
 // Change to insantiated mongoose.Model<User> if any methods are added to the model
 export const User = createModel<User, mongoose.Model<User>>('User', userSchema); 
 
-export type UpdateUser = Partial<Omit<User, 'date_created'>>
+export type UpdateUser = {_id: mongoose.Types.ObjectId} & Partial<Omit<User, 'date_created' | '_id'>>

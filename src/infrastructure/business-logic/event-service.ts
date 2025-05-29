@@ -17,8 +17,7 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
         
         this.cleanCreate = async (createEvents: Event[]): Promise<Event[]> => {
             const errors: ValidationError[] = [];
-            
-            const validTierIds: string[] = [];
+
             const cleanedEvents = createEvents.map((createEvent, index) => {
                 // Data transformation (necessary)
                 createEvent.name = createEvent.name?.trim() || "";
@@ -51,22 +50,24 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
                 
                 createEvent.ticket_tiers = createEvent.ticket_tiers?.map((tier) => {
                     tier.id = uuidv4();
-                    tier.name = tier.name?.trim() || "";
-                    tier.description = tier.description?.trim() || "";
+                    tier.name = tier.name.trim();
+                    tier.description = tier.description.trim();
                     if (tier.price && (tier.price < 0 || !Number.isInteger(tier.price))) {
                         errors.push(new ValidationError(`Ticket tier prices must be non-negative integers`));
                     }
                     if (tier.capacity && (tier.capacity < 0 || !Number.isInteger(tier.capacity))) {
                         errors.push(new ValidationError(`Ticket tier capacities must be non-negative integers`));
                     }
-                    if (tier.number_remaining && (tier.number_remaining < 0 || !Number.isInteger(tier.number_remaining))) {
-                        errors.push(new ValidationError(`Ticket tier number remaining must be non-negative integers`));
+                    if (tier.capacity === null) {
+                        tier.number_remaining = null;
+                    } else {
+                        tier.number_remaining = tier.capacity;
                     }
                     if (tier.sales_window.duration < 0 || !Number.isInteger(tier.sales_window.duration)) {
                         errors.push(new ValidationError(`Ticket tier sales window duration must be non-negative integers`));
                     }
-                    tier.sales_window.timezone = tier.sales_window.timezone?.trim() || "";
-                    validTierIds.push(tier.id);
+                    tier.sold = 0;
+                    tier.sales_window.timezone = tier.sales_window.timezone.trim();
                     return tier;
                 });
                 
@@ -78,6 +79,7 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
                         price: null,
                         capacity: null,
                         number_remaining: null,
+                        sold: 0,
                         sales_window: {
                             date: new Date(),
                             duration: Infinity,
@@ -87,12 +89,8 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
                     createEvent.ticket_tiers.push(defaultTier);
                 }
 
-                createEvent.sales = createEvent.sales?.map((sale) => {
-                    if (!validTierIds.includes(sale.ticket_tier_id)) {
-                        errors.push(new ValidationError(`Sale with id ${sale.ticket_sale_id} has an invalid ticket tier id ${sale.ticket_tier_id}`));
-                    }
-                    return sale;
-                });
+                //When we first create an event, we don't have any sales
+                createEvent.sales = []
                 
                 return createEvent;
             });
@@ -190,39 +188,6 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
                         }
                     }
                 }
-                if (updateEvent.ticket_tiers) {
-                    updateEvent.ticket_tiers = updateEvent.ticket_tiers?.map((tier) => {
-                        if (tier.id) {
-                            errors.push(new ValidationError(`Ticket tier id ${tier.id} is not allowed to be updated`));
-                        }
-                        if (tier.name) {
-                            tier.name = tier.name?.trim() || "";
-                        }
-                        if (tier.description) {
-                            tier.description = tier.description?.trim() || "";
-                        }
-                        if (tier.price) {
-                            if (tier.price < 0 || !Number.isInteger(tier.price)) {
-                                errors.push(new ValidationError(`Ticket tier price ${tier.price} is not allowed to be updated`));
-                            }
-                        }
-                        if (tier.capacity) {
-                            if (tier.capacity < 0 || !Number.isInteger(tier.capacity)) {
-                                errors.push(new ValidationError(`Ticket tier capacity ${tier.capacity} is not allowed to be updated`));
-                            }
-                        }
-                        if (tier.number_remaining) {
-                            if (tier.number_remaining < 0 || !Number.isInteger(tier.number_remaining)) {
-                                errors.push(new ValidationError(`Ticket tier number remaining ${tier.number_remaining} is not allowed to be updated`));
-                            }
-                        }                    
-                        if (tier.sales_window.duration < 0 || !Number.isInteger(tier.sales_window.duration)) {
-                            errors.push(new ValidationError(`Ticket tier sales window duration must be non-negative integers`));
-                        }
-                        tier.sales_window.timezone = tier.sales_window.timezone?.trim() || "";
-                        return tier
-                    });
-                }
                 return updateEvent;
             });
 
@@ -234,11 +199,6 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
             return cleanedUpdateEvents;
         }
     }
-
-
-
-    //TODO: go over service interactions
-    //TODO: do ticket tier changing differently because logic to make sure no overlap is needed
 
     /**
      * Search for events by name
@@ -265,36 +225,151 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
      * @param ticketTier - The new ticket tier for the event
      * @returns The updated event
      */
-    async addEventTicketTiers(eventId: string, ticketTiers: TicketTier[]): Promise<Event> {
+    async addEventTicketTiers(eventId: string, ticketTiers: TicketTier[]): Promise<Event | null> {
+
+        const errors: ValidationError[] = [];
+
         const event = await eventRepository.findById(new mongoose.Types.ObjectId(eventId));
         if (!event) {
             throw new Error(`Event ${eventId} not found`);
         }
+        const validTierIds = event.ticket_tiers.map(tier => tier.id);
+
+        ticketTiers.forEach(tier => {
+            // Generate a unique ID for the ticket tier
+            tier.id = uuidv4();
+            while (validTierIds.includes(tier.id)) {
+                tier.id = uuidv4();
+            }
+
+            // Validate the ticket tier name
+            tier.name = tier.name.trim();
+
+            // Validate the ticket tier description
+            tier.description = tier.description.trim();
+
+            // Validate the ticket tier price is a non-negative integer
+            if (tier.price && (tier.price < 0 || !Number.isInteger(tier.price))) {
+                errors.push(new ValidationError(`Ticket tier prices must be non-negative integers`));
+            }
+
+            // Since this is a new ticket tier, we make sure capacity is a non-negative integer and set number_remaining to capacity
+            // or if null capacity, we set the number_remaining to null as well to indicate unlimited capacity
+            if (tier.capacity && (tier.capacity < 0 || !Number.isInteger(tier.capacity))) {
+                errors.push(new ValidationError(`Ticket tier capacities must be non-negative integers`));
+            }
+            if (tier.capacity === null) {
+                tier.number_remaining = null;
+            } else {
+                tier.number_remaining = tier.capacity
+            }
+            tier.sold = 0;
+
+            if (tier.sales_window.duration < 0 || !Number.isInteger(tier.sales_window.duration)) {
+                errors.push(new ValidationError(`Ticket tier sales window duration must be non-negative integers`));
+            }
+            tier.sales_window.timezone = tier.sales_window.timezone.trim();
+            validTierIds.push(tier.id);
+            return tier;
+        });
+
+        if (errors.length > 0) {
+            throw new ValidationError(`Validation failed: ${errors.map(e => e.message).join(';\n')}`);
+        }
+
         event.ticket_tiers.push(...ticketTiers);
-        await event.save();
-        return event;
+        const updatedEvent = await eventRepository.updateById(event._id as mongoose.Types.ObjectId, {
+            _id: event._id,
+            ticket_tiers: event.ticket_tiers
+        } as UpdateEvent);
+
+        return updatedEvent;
     }
 
     /**
      * Remove Event Ticket Tier
      * @param eventId - The ID of the event to remove the ticket tier from
-     * @param ticketTierId - The ID of the ticket tier to remove
+     * @param ticketTierIds - The IDs of the ticket tiers to remove
      * @returns The updated event
      */
-    async removeEventTicketTier(eventId: string, ticketTierId: string): Promise<Event> {
+    async removeEventTicketTiers(eventId: string, ticketTierIds: string[]): Promise<Event | null> {
         const event = await eventRepository.findById(new mongoose.Types.ObjectId(eventId));
         if (!event) {
             throw new Error(`Event ${eventId} not found`);
         }
-        event.ticket_tiers = event.ticket_tiers.filter(tier => tier.id !== ticketTierId);
-        await event.save();
+        //TODO: implement logic to handle when sales exist for the deleted ticket tier
+        event.ticket_tiers = event.ticket_tiers.filter(tier => !ticketTierIds.includes(tier.id));
+        await eventRepository.updateById(event._id as mongoose.Types.ObjectId, {
+            _id: event._id,
+            ticket_tiers: event.ticket_tiers
+        } as UpdateEvent);
         return event;
     }
 
     /**
+     * Update Event Ticket Tier
+     * @param eventId - The ID of the event to update the ticket tier for
+     * @param ticketTierId - The ID of the ticket tier to update
+     * @param ticketTier - The updated ticket tier
+     * @returns The updated event
+     */
+    async updateEventTicketTier(eventId: string, ticketTierId: string, ticketTier: TicketTier): Promise<Event> {
+        const errors: ValidationError[] = [];
+        const event = await eventRepository.findById(new mongoose.Types.ObjectId(eventId));
+        if (!event) {
+            throw new ValidationError(`Event ${eventId} not found`);
+        }
+
+        const updateTier = event.ticket_tiers.find(tier => tier.id === ticketTierId);
+        const otherTicketTiers = event.ticket_tiers.filter(tier => tier.id !== ticketTierId);
+        if (!updateTier) {
+            throw new ValidationError(`Ticket tier ${ticketTierId} for event ${eventId} not found`);
+        }
+        
+        // Validate the ticket tier name
+        updateTier.name = ticketTier.name.trim();
+
+        // Validate the ticket tier description
+        updateTier.description = ticketTier.description.trim();
+
+        // Validate the ticket tier price is a non-negative integer
+        if (ticketTier.price && (ticketTier.price < 0 || !Number.isInteger(ticketTier.price))) {
+            errors.push(new ValidationError(`Ticket tier prices must be non-negative integers`));
+        } else {
+            updateTier.price = ticketTier.price;
+        }
+
+        if (ticketTier.capacity && (ticketTier.capacity < 0 || !Number.isInteger(ticketTier.capacity) || ticketTier.capacity < updateTier.sold)) {
+            errors.push(new ValidationError(`Ticket tier capacities must be non-negative integers and cannot be less than the number of tickets already sold`));
+        } else {
+            updateTier.capacity = ticketTier.capacity;
+        }
+
+        if (updateTier.capacity === null) {
+            updateTier.number_remaining = null;
+        } else {
+            updateTier.number_remaining = updateTier.capacity - updateTier.sold;
+        }
+
+        if (ticketTier.sales_window.duration < 0 || !Number.isInteger(ticketTier.sales_window.duration)) {
+            errors.push(new ValidationError(`Ticket tier sales window duration must be non-negative integers`));
+        }
+        updateTier.sales_window.timezone = ticketTier.sales_window.timezone.trim();
+
+        if (errors.length > 0) {
+            throw new ValidationError(`Validation failed: ${errors.map(e => e.message).join(';\n')}`);
+        }
+
+        await this.repository.updateById(event._id as mongoose.Types.ObjectId, {
+            _id: event._id,
+            ticket_tiers: [updateTier, ...otherTicketTiers]
+        } as UpdateEvent);
+        return event;
+    }
+    /**
      * Add Ticket Sales to Event
      * @param eventId - The ID of the event to add the ticket sales to
-     * @param ticketSaleIds - The IDs of the ticket sales to add to the event
+     * @param ticketSales - The ticket sales to add to the event
      * @returns The updated event
      */
     async addTicketSales(eventId: string, ticketSales: TicketSale[]): Promise<Event> {

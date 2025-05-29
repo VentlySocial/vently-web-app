@@ -313,6 +313,7 @@ export async function createMockData() {
             price: 5999,
             capacity: 100,
             number_remaining: 100,
+            sold: 0,
             sales_window: {
                 date: new Date('2024-01-01T00:00:00Z'),
                 duration: 15552000,

@@ -112,7 +112,7 @@ export abstract class BaseService<
 
         //Check that each updateItem has an id and exists in the database
         items.forEach(item => {
-            if (!item._id) {
+            if (!item.id) {
                 throw new ValidationError(`${this.model.modelName} id is required`);
             }
         });
@@ -126,7 +126,7 @@ export abstract class BaseService<
 
         //Update the items
         const updatedItems = await this.repository.updateManyById(cleanedItems.map(item => ({
-            _id: toMongooseId(item._id!.toString()),
+            _id: toMongooseId(item.id!),
             ...item
         })));
 
