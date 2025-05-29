@@ -1,13 +1,14 @@
 export interface TicketTier {
-    id: string | null;
-    name: string | null;
-    description: string | null;
+    id: string;
+    name: string;
+    description: string;
     //Stored in cents, free if null
     price: number | null;
     //Unlimited capacity if null
     capacity: number | null;
     //Number of tickets remaining, null if unlimited
     number_remaining: number | null;
+    sold: number
     sales_window: {
         //Date object will include day and time
         date: Date;

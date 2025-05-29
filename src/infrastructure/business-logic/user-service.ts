@@ -62,11 +62,11 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
             
             return cleanedUsers;
         }
+        
         this.cleanUpdate = async (updateUsers: UpdateUser[]): Promise<UpdateUser[]> => {
             const errors: ValidationError[] = [];
             const cleanedUpdateUsers = updateUsers.map(updateUser => {
-
-                //If we are updating the name, we want to validate it
+                // If we are updating the name, we want to validate it
                 if (updateUser.name) {
                     if (updateUser.name.first_name) {
                         updateUser.name.first_name = updateUser.name.first_name.trim();
@@ -76,20 +76,20 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
                     }
                 }
 
-                //If we are updating the phone number, we want to validate it
+                // If we are updating the phone number, we want to validate it
                 if (updateUser.phone_number) {
                     try {
                         updateUser.phone_number = normalizePhoneNumber(updateUser.phone_number);
                     } catch (error) {
                         if (error instanceof Error && error.message === 'Invalid phone number') {
-                            errors.push(new ValidationError('UpdateUser with id ' + updateUser._id + ' has an invalid phone number'));
+                            errors.push(new ValidationError(`UpdateUser with id ${updateUser._id} has an invalid phone number`));
                         } else {
                             throw error;
                         }
                     }
                 }
 
-                //If we are updating the image url, we want to validate it
+                // If we are updating the image url, we want to validate it
                 if ('image_url' in updateUser) {
                     updateUser.image_url = updateUser.image_url?.trim() || null;
                 }

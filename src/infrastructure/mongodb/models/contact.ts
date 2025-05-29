@@ -101,4 +101,4 @@ contactSchema.pre('save', function(next) {
 //Create and export the model
 export const Contact = createModel<Contact, mongoose.Model<Contact>>('Contact', contactSchema);
 
-export type UpdateContact = Partial<Omit<Contact, 'community_id' | 'date_created' | 'last_active' | 'purchases'>>
+export type UpdateContact = {_id: mongoose.Types.ObjectId} & Partial<Omit<Contact, 'community_id' | 'date_created' | 'last_active' | 'purchases' | '_id'>>
