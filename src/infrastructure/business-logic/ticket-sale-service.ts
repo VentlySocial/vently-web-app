@@ -5,7 +5,6 @@ import { TicketSale, TicketSaleStatus, UpdateTicketSale } from '../mongodb/model
 import { contactRepository } from '../mongodb/data-access';
 import { validate as uuidValidate } from 'uuid';
 import { eventService, contactService } from './index';
-import { UpdateEvent } from '../mongodb/models/event';
 
 export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale, TicketSaleRepository> {
 
@@ -104,39 +103,20 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
         this.postCreate = async (createdTicketSales: TicketSale[]): Promise<TicketSale[]> => {
             //Add the ticket sale to the event and contact
             // Group by event and contact more efficiently
-            const eventTicketCounts = new Map<mongoose.Types.ObjectId, Map<string, number>>();
-            const contactTickets = new Map<mongoose.Types.ObjectId, TicketSale[]>();
-            const eventTickets = new Map<mongoose.Types.ObjectId, TicketSale[]>();
+
+            const contactTickets = new Map<string, TicketSale[]>();
+            const eventTickets = new Map<string, TicketSale[]>();
+
             
             for (const ticketSale of createdTicketSales) {
-                // Group by event and ticket tier
-                const eventTiers = eventTicketCounts.get(ticketSale.event_id) ?? new Map<string, number>();
-                const currentCount = eventTiers.get(ticketSale.ticket_tier_id) ?? 0;
-                eventTiers.set(ticketSale.ticket_tier_id, currentCount + 1);
-                eventTicketCounts.set(ticketSale.event_id, eventTiers);
-                
                 // Group by contact
-                const contactTicketsList = contactTickets.get(ticketSale.contact_id) ?? [];
+                const contactTicketsList = contactTickets.get(ticketSale.contact_id.toString()) ?? [];
                 contactTicketsList.push(ticketSale);
-                contactTickets.set(ticketSale.contact_id, contactTicketsList);
+                contactTickets.set(ticketSale.contact_id.toString(), contactTicketsList);
 
-                const eventTicketsList = eventTickets.get(ticketSale.event_id) ?? [];
+                const eventTicketsList = eventTickets.get(ticketSale.event_id.toString()) ?? [];
                 eventTicketsList.push(ticketSale);
-                eventTickets.set(ticketSale.event_id, eventTicketsList);
-            }
-
-            const events = await eventRepository.findByIds(Array.from(eventTicketCounts.keys()));
-
-            for (const event of events) {
-                const currEvent = eventTicketCounts.get(event.id);
-                if (currEvent !== undefined) {
-                    for (const [ticketTierId, quantity] of currEvent.entries()) {
-                        const ticketTier = event.ticket_tiers.find(tier => tier.id === ticketTierId);
-                        if (ticketTier!.number_remaining !== null) {
-                            ticketTier!.number_remaining -= quantity;
-                        }
-                    }
-                }
+                eventTickets.set(ticketSale.event_id.toString(), eventTicketsList);
             }
             
             try {
@@ -152,19 +132,7 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
                 );
                 queries.push(...eventOperations);
 
-                if (events.length > 0) {
-                    const eventUpdateOperation = eventService.updateItems(events.map(event =>({
-                        _id: event._id,
-                        name: event.name,
-                        image_url: event.image_url,
-                        description: event.description,
-                        event_times: event.event_times,
-                        status: event.status,
-                        location: event.location,
-                        ticket_tiers: event.ticket_tiers
-                    } as UpdateEvent)));
-                    queries.push(eventUpdateOperation);
-                }
+                
 
                 // Execute all operations in parallel
                 await Promise.all(queries);

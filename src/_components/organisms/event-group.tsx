@@ -7,7 +7,6 @@ const EventGroup = async () => {
     if (!session?.user) {
         return <div>Loading...</div>;
     }
-    console.log(session);
     const user = session.user;
     if (!user.id) {
         console.error("User ID is not set");

@@ -126,6 +126,12 @@ const eventSchema = new Schema<Event>({
         maxlength: 500,
         default: "",
       },
+      sold: {
+        type: Number,
+        required: true,
+        default: 0,
+        min: 0,
+      },
       price: {
         type: Number,
         required: false,

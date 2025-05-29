@@ -323,8 +323,10 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
             throw new ValidationError(`Event ${eventId} not found`);
         }
 
+
         const updateTier = event.ticket_tiers.find(tier => tier.id === ticketTierId);
         const otherTicketTiers = event.ticket_tiers.filter(tier => tier.id !== ticketTierId);
+        
         if (!updateTier) {
             throw new ValidationError(`Ticket tier ${ticketTierId} for event ${eventId} not found`);
         }
@@ -341,6 +343,8 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
         } else {
             updateTier.price = ticketTier.price;
         }
+
+        updateTier.sold = ticketTier.sold;
 
         if (ticketTier.capacity && (ticketTier.capacity < 0 || !Number.isInteger(ticketTier.capacity) || ticketTier.capacity < updateTier.sold)) {
             errors.push(new ValidationError(`Ticket tier capacities must be non-negative integers and cannot be less than the number of tickets already sold`));
@@ -363,11 +367,15 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
             throw new ValidationError(`Validation failed: ${errors.map(e => e.message).join(';\n')}`);
         }
 
-        await this.repository.updateById(event._id as mongoose.Types.ObjectId, {
+
+        const updatedEvent = await this.repository.updateById(event._id as mongoose.Types.ObjectId, {
             _id: event._id,
             ticket_tiers: [updateTier, ...otherTicketTiers]
         } as UpdateEvent);
-        return event;
+        if (!updatedEvent) {
+            throw new ValidationError(`Failed to update event ${eventId}`);
+        }
+        return updatedEvent;
     }
     /**
      * Add Ticket Sales to Event
@@ -377,16 +385,20 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
      */
     async addTicketSales(eventId: string, ticketSales: TicketSale[]): Promise<Event> {
         const event = await eventRepository.findById(new mongoose.Types.ObjectId(eventId));
-        if (!event) {
-            throw new Error(`Event ${eventId} not found`);
-        }
-        event.sales.push(...ticketSales.map(sale => ({
+        event!.sales.push(...ticketSales.map(sale => ({
             ticket_sale_id: sale._id,
             contact_id: sale.contact_id,
             status: sale.status,
             ticket_tier_id: sale.ticket_tier_id
         } as Sale)));
-        await event.save();
-        return event;
+        ticketSales.forEach(sale => {
+            const ticketTier = event!.ticket_tiers.find(tier => tier.id === sale.ticket_tier_id);
+            if (ticketTier!.number_remaining !== null) {
+                ticketTier!.number_remaining -= 1;
+            }
+            ticketTier!.sold += 1;
+        });
+        await event!.save();
+        return event!;
     }
 }
