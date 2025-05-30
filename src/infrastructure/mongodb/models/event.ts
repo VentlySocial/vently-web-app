@@ -222,4 +222,4 @@ export const Event = createModel<Event, mongoose.Model<Event>>('Event', eventSch
 
 export type UpdateEvent = {
   _id: mongoose.Types.ObjectId;
-} & Partial<Omit<Event, 'community_id' | 'sales' | '_id'>>
+} & Partial<Omit<Event, 'community_id' | 'sales' | '_id' | 'ticket_tiers'>>

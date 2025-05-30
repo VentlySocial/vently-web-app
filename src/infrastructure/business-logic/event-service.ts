@@ -188,9 +188,6 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
                         }
                     }
                 }
-                if (updateEvent.ticket_tiers) {
-                    errors.push(new ValidationError(`Ticket tiers should be updated using the addEventTicketTiers or updateEventTicketTier functions`));
-                }
                 return updateEvent;
             });
 
@@ -300,7 +297,15 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
         if (!event) {
             throw new Error(`Event ${eventId} not found`);
         }
-        //TODO: implement logic to handle when sales exist for the deleted ticket tier
+        const errors: ValidationError[] = [];
+        event.ticket_tiers.filter(tier => ticketTierIds.includes(tier.id)).forEach(tier => {
+            if (tier.sold > 0) {
+                errors.push(new ValidationError(`Ticket tier ${tier.id} has ${tier.sold} sales and cannot be deleted`));
+            }
+        });
+        if (errors.length > 0) {
+            throw new ValidationError(`Validation failed: ${errors.map(e => e.message).join(';\n')}`);
+        }
         event.ticket_tiers = event.ticket_tiers.filter(tier => !ticketTierIds.includes(tier.id));
         await eventRepository.updateById(event._id as mongoose.Types.ObjectId, {
             _id: event._id,

@@ -27,7 +27,8 @@ export class CommunityRepository extends BaseRepository<Community, UpdateCommuni
     async getAdmins(communityId: mongoose.Types.ObjectId): Promise<mongoose.Types.ObjectId[] | null> {
         await this.ensureConnection();
         const community = await this.findById(communityId);
-        return community?.admins || null;
+        if (!community) return null;
+        return community.admins;
     }
 
 }

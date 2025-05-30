@@ -113,22 +113,38 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
             });
 
             await Promise.all(cleanedUpdateCommunities.map(async (updateCommunity) => {
+                // Check if community exists
+                const currentCommunity = await communityRepository.findById(updateCommunity._id as mongoose.Types.ObjectId);
+                if (!currentCommunity) {
+                    errors.push(new ValidationError('Community with id ' + updateCommunity._id + ' does not exist'));
+                    return;
+                }
+
+                // Check if new owner exists (if being updated)
                 if (updateCommunity.owner) {
                     const missingIds = await userRepository.missingIds([updateCommunity.owner]);
                     if (missingIds.length > 0) {
                         errors.push(new ValidationError('Community with id ' + updateCommunity._id + ' sets owner to a User that does not exist'));
                     }
                 }
+
+                // Check if all admins exist (if being updated)
                 if (updateCommunity.admins) {
-                    //We check that each input has a valid id in our base service
-                    const currentupdateCommunity = await communityRepository.findById(updateCommunity._id as mongoose.Types.ObjectId);
-                    if (!updateCommunity.admins.includes(currentupdateCommunity!.owner)) {
-                        updateCommunity.admins.push(currentupdateCommunity!.owner);
+                    // Ensure owner is always included in admins
+                    if (updateCommunity.owner) {
+                        if (!updateCommunity.admins.includes(updateCommunity.owner)) {
+                            updateCommunity.admins.push(updateCommunity.owner);
+                        }
+                    } else if (!updateCommunity.admins.includes(currentCommunity.owner)) {
+                        updateCommunity.admins.push(currentCommunity.owner);
                     }
+                    
+                    // Validate all admin IDs exist
                     const missingIds = await userRepository.missingIds(updateCommunity.admins);
                     if (missingIds.length > 0) {
                         errors.push(new ValidationError('Community with id ' + updateCommunity._id + ' has admins with ids ' + missingIds.join(', ') + ' which do not exist'));
                     }
+                    updateCommunity.admins = Array.from(new Set(updateCommunity.admins.map(id => id.toString()))).map(id => toMongooseId(id));
                 }
             }));
 
@@ -137,7 +153,74 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
                 throw new ValidationError(`Validation failed: ${errorMessages}`);
             }
 
+            // Update users' communities arrays based on admin changes
+            await Promise.all(cleanedUpdateCommunities.map(async (updateCommunity) => {
+                if (updateCommunity.admins) {
+                    const currentCommunity = await communityRepository.findById(updateCommunity._id as mongoose.Types.ObjectId);
+                    if (!currentCommunity) return; // Skip if community not found (shouldn't happen due to earlier validation)
+
+                    // Find admins being removed (in old but not in new)
+                    const removedAdmins = currentCommunity.admins.filter(
+                        oldAdminId => !updateCommunity.admins!.includes(oldAdminId)
+                    );
+
+                    // Find admins being added (in new but not in old)
+                    const addedAdmins = updateCommunity.admins.filter(
+                        newAdminId => !currentCommunity.admins.includes(newAdminId)
+                    );
+
+                    // Update users' communities arrays
+                    const updates = [];
+
+                    // Remove community from removed admins
+                    if (removedAdmins.length > 0) {
+                        const removedUsers = await userRepository.findByIds(removedAdmins);
+                        updates.push(...removedUsers.map(user => ({
+                            _id: toMongooseId(user.id),
+                            communities: user.communities.filter(id => id.toString() !== updateCommunity._id.toString())
+                        })));
+                    }
+
+                    // Add community to new admins
+                    if (addedAdmins.length > 0) {
+                        const addedUsers = await userRepository.findByIds(addedAdmins);
+                        updates.push(...addedUsers.map(user => ({
+                            _id: toMongooseId(user.id),
+                            communities: Array.from(new Set([...user.communities, updateCommunity._id]))
+                        })));
+                    }
+
+                    // Apply all updates
+                    if (updates.length > 0) {
+                        await userRepository.updateManyById(updates);
+                    }
+                }
+            }));
+
             return cleanedUpdateCommunities;
+        }
+
+        this.postCreate = async (communities: Community[]): Promise<Community[]> => {
+            console.log("########################################################\n")
+            console.log('postCreate', communities);
+            const updates: {_id: mongoose.Types.ObjectId, communities: mongoose.Types.ObjectId[]}[] = []
+            for (const community of communities) {
+                const communityAdmins = await this.getCommunityAdmins(community.id);
+                updates.push(...communityAdmins.map(admin => {
+                    return {
+                        _id: toMongooseId(admin.id),
+                        communities: Array.from(new Set([...admin.communities, community._id] as mongoose.Types.ObjectId[]))
+                    };
+                }));
+            }
+            console.log('updates', updates);
+            try {
+                await userRepository.updateManyById(updates);
+                return communities;
+            } catch (error) {
+                console.error(error);
+                throw error;
+            }
         }
     }
 
@@ -175,7 +258,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
         
         const admins = await userRepository.findByIds(adminIds);
         const foundIds = new Set(admins.map(user => user.id));
-        const missingIds = adminIds.filter(id => !foundIds.has(id));
+        const missingIds = adminIds.filter(id => !foundIds.has(id.toString()));
         if (missingIds.length > 0) {
             throw new NotFoundError('User', missingIds.join(', '));
         }
@@ -193,30 +276,36 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
         // Convert IDs once
         const communityObjectId = new mongoose.Types.ObjectId(communityId);
         const userObjectIds = userIds.map(id => new mongoose.Types.ObjectId(id));
-
         const errors: NotFoundError[] = [];
+
         const community = await communityRepository.findById(communityObjectId);
         if (!community) {
             errors.push(new NotFoundError('Community', communityId));
         }
         const users = await userRepository.findByIds(userObjectIds);
         const foundIds = new Set(users.map(user => user.id));
-        const missingIds = userObjectIds.filter(id => !foundIds.has(id));
+        const missingIds = userIds.filter(id => !foundIds.has(id));
         if (missingIds.length > 0) {
             errors.push(new NotFoundError('User', missingIds.join(', ')));
         }
+        
         if (errors.length > 0) {
-            const errorMessages = errors.map(e => e.message).join('; ');
+            const errorMessages = errors.map(e => e.message).join(';\n');
             throw new ValidationError(`Validation failed: ${errorMessages}`);
         } else {
             community!.admins.push(...userObjectIds);
-            await community!.save();
+            const updateData: UpdateCommunity = {
+                _id: communityObjectId,
+                admins: Array.from(new Set(community!.admins))
+            };
+            await communityRepository.updateById(communityObjectId, updateData);
             const updates = users.map(user => {      
                 return {
                     _id: toMongooseId(user.id),  
-                    communities: [...user.communities, communityObjectId]
+                    communities: Array.from(new Set([...user.communities, communityObjectId]))
                 };
             });
+            console.log('updates', updates);
             await userRepository.updateManyById(updates);
         }
         return { community: community!, users: users };
@@ -233,6 +322,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
         const communityObjectId = new mongoose.Types.ObjectId(communityId);
         const userObjectIds = userIds.map(id => new mongoose.Types.ObjectId(id));
 
+        //Check that community and users exists, will throw error if some aren't found
         const errors: NotFoundError[] = [];
         const community = await communityRepository.findById(communityObjectId);
         if (!community) {
@@ -252,7 +342,11 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
             // Ensure owner is always included and convert to proper type
             const ownerArray = [community!.owner];
             community!.admins = Array.from(new Set([...ownerArray, ...community!.admins.filter(id => !foundIds.has(id))]));
-            await community!.save();
+            const updateData: UpdateCommunity = {
+                _id: communityObjectId,
+                admins: community!.admins
+            };
+            await communityRepository.updateById(communityObjectId, updateData);
             const updates = users.map(user => {      
                 return {
                     _id: toMongooseId(user.id),  

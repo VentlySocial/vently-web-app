@@ -110,7 +110,6 @@ const communitySchema = new Schema<Community>({
         type: [mongoose.Schema.Types.ObjectId],
         required: true,
         ref: 'User',
-        default: [],
     },
     activeStatus: {
         type: String,
