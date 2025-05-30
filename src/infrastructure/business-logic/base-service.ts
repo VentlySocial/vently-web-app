@@ -112,7 +112,7 @@ export abstract class BaseService<
 
         //Check that each updateItem has an id and exists in the database
         items.forEach(item => {
-            if (!item.id) {
+            if (!item._id) {
                 throw new ValidationError(`${this.model.modelName} id is required`);
             }
         });

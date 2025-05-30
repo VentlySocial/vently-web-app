@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { testDatabase } from './test-db';
 import { createMockData } from './mock-data';
 import { initializeDatabase } from '../models';
+import { testServices } from './test-services';
 const command = process.argv[2];
 
 if (!command) {
@@ -35,6 +36,12 @@ async function main() {
                 //create mock data in sequence
                 console.log('Creating mock data...');
                 await createMockData();
+                break;
+            case 'services':
+                console.log('Creating mock data...');
+                await createMockData();
+                console.log('Testing services...');
+                await testServices();
                 break;
             default:
                 console.log('Unknown command. Use "test" or "mock"');

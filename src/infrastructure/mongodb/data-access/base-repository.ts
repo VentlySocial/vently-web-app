@@ -174,14 +174,22 @@ export abstract class BaseRepository<T extends mongoose.Document, U extends Part
                 }
             };
         });
+
+
+        console.log('bulkOperations');
+        bulkOperations.forEach(operation => {
+            console.log('operation', operation.updateOne.filter, operation.updateOne.update);
+        });
         
         if (bulkOperations.length === 0) {
             return {updatedDocuments: [] };
         }
-        
+        const result = await this.model.bulkWrite(bulkOperations);
+        console.log('result', result);
         // Fetch the updated documents
         const updatedIds = updates.map(update => update._id);
         const updatedDocuments = await this.findByIds(updatedIds);
+        console.log('updatedDocuments', updatedDocuments);
         
         return {
             updatedDocuments

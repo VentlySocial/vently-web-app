@@ -63,11 +63,14 @@ export async function createMockData() {
                     domain_type: DomainType.TOP_LEVEL_DOMAIN
                 },
                 date_created: Date.now(),
-                admins: [users[0]._id],
+                admins: [],
                 activeStatus: ActiveStatus.ACTIVE
             }
         ] as unknown as Community[]);
         console.log('Created mock communities', communities);
+
+        const updatedUsers = await userService.getItems();
+        console.log('Updated users', updatedUsers);
 
         // Create mock events
         const events = await eventService.createItems([
@@ -357,6 +360,8 @@ export async function createMockData() {
         const finalEvents = await eventService.getItems();
         console.log("finalEvents", finalEvents);
         console.log("finalEventsTicketTiers", finalEvents.map(event => event.ticket_tiers));
+
+        //Testing adding and removing admins from a community
         console.log('All mock data created');
     } catch (error) {
         console.error('Error creating mock data:\n', error);
