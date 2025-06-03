@@ -1,7 +1,7 @@
-import { Community, UpdateCommunity } from '../mongodb/models/community';
+import { Community, UpdateCommunity, CommunityStatus } from '../mongodb/models/community';
 import { CommunityRepository, communityRepository } from '../mongodb/data-access/community-repository';
 import mongoose from 'mongoose';
-import { BaseService, NotFoundError, ValidationError } from './base-service';
+import { BaseService, NotFoundError, ServiceError, ValidationError } from './base-service';
 import { userRepository } from '../mongodb/data-access/user-repository';
 import { User } from '../mongodb/models/user';
 import { toMongooseId } from '../utils/mongooseId';
@@ -201,8 +201,6 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
         }
 
         this.postCreate = async (communities: Community[]): Promise<Community[]> => {
-            console.log("########################################################\n")
-            console.log('postCreate', communities);
             const updates: {_id: mongoose.Types.ObjectId, communities: mongoose.Types.ObjectId[]}[] = []
             for (const community of communities) {
                 const communityAdmins = await this.getCommunityAdmins(community.id);
@@ -372,6 +370,30 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
         }
         const communities = await communityRepository.find({ _id: { $in: user.communities } });
         return communities;
+    }
+
+    // /**
+    //  * Set the status of a community
+    //  * @param id - The id of the community to set the status of
+    //  * @param status - The status to set the community to
+    //  * @returns The updated community
+    //  */
+    // async setCommunityStatus(id: string, status: CommunityStatus): Promise<Community> {
+    //     const updateCommunity: UpdateCommunity = {
+    //         _id: toMongooseId(id),
+    //         status: status
+    //     }
+    //     const community = await this.updateItems([updateCommunity]);
+    //     return community[0];
+    // }
+
+    /**
+     * Delete a community
+     * @param id - The id of the community to delete
+     * @returns The deleted community
+     */
+    async deleteItem(id: string): Promise<Community> {
+        throw new ServiceError('Communities cannot be deleted. Change the status instead.');
     }
 
 }

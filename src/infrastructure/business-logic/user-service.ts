@@ -1,10 +1,11 @@
 import { UserRepository, userRepository } from '../mongodb/data-access/user-repository';
-import { User, UpdateUser } from '../mongodb/models/user';
+import { User, UpdateUser, UserStatus } from '../mongodb/models/user';
 import { normalizePhoneNumber } from '../utils/phoneNumber';
-import { BaseService, ValidationError } from './base-service';
+import { BaseService, ServiceError, ValidationError } from './base-service';
 import { communityService } from './index';
 import { Community } from '../mongodb/models/community';
 import { communityRepository } from '../mongodb/data-access/community-repository';
+import { toMongooseId } from '../utils/mongooseId';
 
 export class UserService extends BaseService<User, UpdateUser, UserRepository> {
 
@@ -21,14 +22,18 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
                 createUser.name.last_name = createUser.name.last_name?.trim() || "";
 
                 //Validate phone number
-                try {
-                    createUser.phone_number = normalizePhoneNumber(createUser.phone_number);
-                } catch (error) {
-                    if (error instanceof Error && error.message === 'Invalid phone number') {
+                if (createUser.phone_number) {
+                    try {
+                        createUser.phone_number = normalizePhoneNumber(createUser.phone_number);
+                    } catch (error) {
+                        if (error instanceof Error && error.message === 'Invalid phone number') {
                         errors.push(new ValidationError(`User at index ${index} has an invalid phone number`));
                     } else {
                         throw error;
+                        }
                     }
+                } else {
+                    errors.push(new ValidationError(`User at index ${index} has no phone number`));
                 }
 
                 //Validate image url
@@ -75,6 +80,18 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
                         updateUser.name.last_name = updateUser.name.last_name.trim();
                     }
                 }
+
+                // if (updateUser.status) {
+                //     if (updateUser.status === UserStatus.INACTIVE) {
+                //         updateUser.phone_number = null;
+                //     } else if ('phone_number' in updateUser && updateUser.phone_number === null) {
+                //         errors.push(new ValidationError(`UpdateUser with id ${updateUser._id} cannot be active without a phone number`));
+                //     }
+                // } else if ('phone_number' in updateUser && updateUser.phone_number === null) {
+                //     errors.push(new ValidationError(`UpdateUser with id ${updateUser._id} cannot be active without a phone number`));
+                // }
+
+                
 
                 // If we are updating the phone number, we want to validate it
                 if (updateUser.phone_number) {
@@ -162,6 +179,27 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
     async removeUsersFromCommunity(userIds: string[], communityId: string): Promise<{community: Community, users: User[]}> {
         const result = await communityService.removeUsersAsAdmin(communityId, userIds);
         return result;
+    }
+
+    // async setUserStatus(userId: string, status: UserStatus): Promise<User> {
+    //     const updateUser: UpdateUser = {
+    //         _id: toMongooseId(userId),
+    //         status: status
+    //     }
+    //     if (status === UserStatus.INACTIVE) {
+    //         updateUser.phone_number = null;
+    //     }
+    //     const user = await this.updateItems([updateUser]);
+    //     return user[0];
+    // }
+
+    /**
+     * Delete a user
+     * @param id - The id of the user to delete
+     * @returns The deleted user
+     */
+    async deleteItem(id: string): Promise<User> {
+        throw new ServiceError('Communities cannot be deleted. Change the status instead.');
     }
         
 }

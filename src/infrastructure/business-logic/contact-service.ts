@@ -1,10 +1,11 @@
 import { ContactRepository, contactRepository } from '../mongodb/data-access';
 import mongoose from 'mongoose';
 import { Contact, ContactStatus, UpdateContact } from '../mongodb/models/contact';
-import { BaseService, ValidationError } from './base-service';
+import { BaseService, ServiceError, ValidationError } from './base-service';
 import { normalizePhoneNumber } from '../utils/phoneNumber';
 import { communityRepository } from '../mongodb/data-access/community-repository';
 import { ticketSaleRepository } from '../mongodb/data-access/ticket-sale-repository';
+import { toMongooseId } from '../utils/mongooseId';
 
 export class ContactService extends BaseService<Contact, UpdateContact, ContactRepository> {
 
@@ -117,11 +118,11 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
                 if ('image_url' in updateContact) {
                     updateContact.image_url = updateContact.image_url?.trim() || null;
                 }
-                if (updateContact.status) {
-                    if (!Object.values(ContactStatus).includes(updateContact.status)) {
-                        errors.push(new ValidationError('User with id ' + updateContact._id + ' has an invalid status'));
-                    }
-                }
+                // if (updateContact.status) {
+                //     if (!Object.values(ContactStatus).includes(updateContact.status)) {
+                //         errors.push(new ValidationError('User with id ' + updateContact._id + ' has an invalid status'));
+                //     }
+                // }
                 return updateContact;
             });
 
@@ -193,5 +194,29 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
         contact.last_active = new Date();
         await contact.save();
         return contact;
+    }
+
+    // /**
+    //  * Set the status of a contact
+    //  * @param id - The id of the contact to set the status of
+    //  * @param status - The status to set the contact to
+    //  * @returns The updated contact
+    //  */
+    // async setContactStatus(id: string, status: ContactStatus): Promise<Contact> {
+    //     const updateContact: UpdateContact = {
+    //         _id: toMongooseId(id),
+    //         status: status
+    //     }
+    //     const contact = await this.updateItems([updateContact]);
+    //     return contact[0];
+    // }
+
+    /**
+     * Delete a contact
+     * @param id - The id of the contact to delete
+     * @returns The deleted contact
+     */
+    async deleteItem(id: string): Promise<Contact> {
+        throw new ServiceError('Communities cannot be deleted. Change the status instead.');
     }
 }
