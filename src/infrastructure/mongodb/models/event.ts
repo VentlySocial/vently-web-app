@@ -5,6 +5,7 @@ import { Location } from './sub-models/location';
 import { TicketTier } from './sub-models/ticket-tier';
 import { Sale } from './sub-models/sale';
 import { v4 as uuidv4, validate as uuidValidate } from 'uuid';
+
 export enum EventStatus {
   //if unitialized, we can default to unknown
   UNKNOWN = 'unknown',
