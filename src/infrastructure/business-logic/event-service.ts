@@ -1,7 +1,7 @@
 import { EventRepository, eventRepository } from '../mongodb/data-access/event-repository';
 import mongoose from 'mongoose';
-import { UpdateEvent, Event } from '../mongodb/models/event';
-import { BaseService, ValidationError } from './base-service';
+import { UpdateEvent, Event, EventStatus } from '../mongodb/models/event';
+import { BaseService, ServiceError, ValidationError } from './base-service';
 import { TicketTier } from '../mongodb/models/sub-models/ticket-tier';
 import { communityRepository } from '../mongodb/data-access/community-repository';
 import { isValidCoordinate } from '../utils/longitudeLatitude';
@@ -10,6 +10,7 @@ import { contactRepository } from '../mongodb/data-access/contact-repository';
 import { TicketSale } from '../mongodb/models/ticket-sale';
 import { Sale } from '../mongodb/models/sub-models/sale';
 import { v4 as uuidv4 } from 'uuid';
+import { toMongooseId } from '../utils/mongooseId';
 export class EventService extends BaseService<Event, UpdateEvent, EventRepository> {
 
     constructor() {
@@ -405,5 +406,30 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
         });
         await event!.save();
         return event!;
+    }
+
+    /**
+     * Set the status of an event
+     * @param id - The id of the event to set the status of
+     * @param status - The status to set the event to
+     * @returns The updated event
+     */
+    async setEventStatus(id: string, status: EventStatus): Promise<Event> {
+        const updateEvent: UpdateEvent = {
+            _id: toMongooseId(id),
+            status: status
+        }
+        const event = await this.updateItems([updateEvent]);
+        return event[0];
+    }
+    
+
+    /**
+     * Delete an event
+     * @param id - The id of the event to delete
+     * @returns The deleted event
+     */
+    async deleteItem(id: string): Promise<Event> {
+        throw new ServiceError('Communities cannot be deleted. Change the status instead.');
     }
 }

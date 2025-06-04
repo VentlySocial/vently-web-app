@@ -36,6 +36,7 @@ export abstract class BaseService<
     protected postCreate: (item: T[]) => Promise<T[]>;
     protected cleanUpdate: (item: U[]) => Promise<U[]>;
     protected postUpdate: (item: T[]) => Promise<T[]>;
+    protected preDelete: (item: T) => Promise<T>;
 
     constructor(model: mongoose.Model<T>, repository: R) {
         this.model = model;
@@ -51,6 +52,9 @@ export abstract class BaseService<
         }
         this.postUpdate = (items: T[]) => {
             return Promise.resolve(items);
+        }
+        this.preDelete = (item: T) => {
+            return Promise.resolve(item);
         }
     }
 
@@ -110,6 +114,7 @@ export abstract class BaseService<
      */
     async updateItems(items: U[]) {
 
+
         //Check that each updateItem has an id and exists in the database
         items.forEach(item => {
             if (!item._id) {
@@ -141,10 +146,15 @@ export abstract class BaseService<
      * @returns The deleted item
      */
     async deleteItem(id: string) {
-        const deletedItem = await this.repository.deleteById(toMongooseId(id));
-        if (!deletedItem) {
-            throw new NotFoundError(this.model.modelName, id);
+        try {
+            await this.getItemById(id);
+            const deletedItem = await this.repository.deleteById(toMongooseId(id));
+            if (!deletedItem) {
+                throw new NotFoundError(this.model.modelName, id);
+            }
+            return deletedItem;
+        } catch (error) {
+            throw new ServiceError(`Failed to delete item: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
-        return deletedItem;
     }
 }

@@ -1,5 +1,5 @@
 import { User, Community, Event, TicketSale, Contact, EventStatus, ContactStatus, TicketSaleStatus } from '../models';
-import { DomainType, ActiveStatus } from '../models/community';
+import { DomainType, CommunityStatus } from '../models/community';
 import { userService, communityService, eventService, contactService, ticketSaleService } from '../../business-logic/index';
 import mongoose from 'mongoose';
 import { connectToDatabase } from '../mongo-db-connection';
@@ -64,7 +64,7 @@ export async function createMockData() {
                 },
                 date_created: Date.now(),
                 admins: [],
-                activeStatus: ActiveStatus.ACTIVE
+                status: CommunityStatus.ACTIVE
             }
         ] as unknown as Community[]);
         console.log('Created mock communities', communities);

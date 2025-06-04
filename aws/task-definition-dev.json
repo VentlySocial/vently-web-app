@@ -47,7 +47,7 @@
                 {
                     "name": "MONGODB_PASSWORD",
                     "valueFrom": "arn:aws:secretsmanager:us-west-1:122610503344:secret:vently/dev/mongodb-password"
-                }
+                },
                 {
                     "name": "TWILIO_ACCOUNT_SID",
                     "valueFrom": "arn:aws:secretsmanager:us-west-1:122610503344:secret:vently/dev/twilio-account-sid"
