@@ -72,6 +72,7 @@ const contactSchema = new Schema<Contact>({
     },
     status: {
         type: String,
+        required: true,
         enum: ContactStatus,
         default: ContactStatus.UNKNOWN,
     },
@@ -101,4 +102,4 @@ contactSchema.pre('save', function(next) {
 //Create and export the model
 export const Contact = createModel<Contact, mongoose.Model<Contact>>('Contact', contactSchema);
 
-export type UpdateContact = {_id: mongoose.Types.ObjectId} & Partial<Omit<Contact, 'community_id' | 'date_created' | 'last_active' | 'purchases' | '_id'>>
+export type UpdateContact = {_id: mongoose.Types.ObjectId} & Partial<Omit<Contact, 'community_id' | 'date_created' | 'last_active' | 'purchases' | '_id' | 'status'>>

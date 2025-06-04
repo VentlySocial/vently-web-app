@@ -1,8 +1,15 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
 
+export enum UserStatus {
+  UNKNOWN = 'unknown',
+  ACTIVE = 'active',
+  INACTIVE = 'inactive',
+}
+
 // Interface for the User document (what's stored in MongoDB)
 export interface User extends Document {
+  //TODO: make nullable when deactivation is allowed
   phone_number: string;
   name: {
     first_name: string;
@@ -12,6 +19,7 @@ export interface User extends Document {
   //Date created in milliseconds since epoch, since it is for record keeping
   date_created: number;
   communities: mongoose.Types.ObjectId[];
+  status: UserStatus;
 }
 
 const userSchema = new Schema<User>({
@@ -49,6 +57,12 @@ const userSchema = new Schema<User>({
     required: true,
     ref: 'Community',
   },
+  status: {
+    type: String,
+    required: true,
+    enum: UserStatus,
+    default: UserStatus.UNKNOWN,
+  },
 }, {
   timestamps: true,
 });
@@ -74,4 +88,4 @@ userSchema.pre('save', function() {
 // Change to insantiated mongoose.Model<User> if any methods are added to the model
 export const User = createModel<User, mongoose.Model<User>>('User', userSchema); 
 
-export type UpdateUser = {_id: mongoose.Types.ObjectId} & Partial<Omit<User, 'date_created' | '_id'>>
+export type UpdateUser = {_id: mongoose.Types.ObjectId} & Partial<Omit<User, 'date_created' | '_id' | 'status'>>

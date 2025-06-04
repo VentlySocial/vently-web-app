@@ -1,13 +1,14 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { createModel } from './index';
 import { Location } from './sub-models/location';
+
 export enum DomainType {
     UNKNOWN = 'unknown',
     SUBDOMAIN = 'subdomain',
     TOP_LEVEL_DOMAIN = 'top_level_domain',
 }
 
-export enum ActiveStatus {
+export enum CommunityStatus {
     UNKNOWN = 'unknown',
     ACTIVE = 'active',
     PENDING = 'pending',
@@ -37,7 +38,7 @@ export interface Community extends Document {
     //Date created in milliseconds since epoch, since it is for record keeping
     date_created: number;
     admins: mongoose.Types.ObjectId[];
-    activeStatus: ActiveStatus;
+    status: CommunityStatus;
 }
 
 const communitySchema = new Schema<Community>({
@@ -111,11 +112,11 @@ const communitySchema = new Schema<Community>({
         required: true,
         ref: 'User',
     },
-    activeStatus: {
+    status: {
         type: String,
         required: true,
-        enum: ActiveStatus,
-        default: ActiveStatus.UNKNOWN,
+        enum: CommunityStatus,
+        default: CommunityStatus.UNKNOWN,
     },
 }, { timestamps: true });
 
@@ -132,4 +133,4 @@ communitySchema.index({ name: 'text' });
 
 export const Community = createModel<Community, mongoose.Model<Community>>('Community', communitySchema);
 
-export type UpdateCommunity = {_id: mongoose.Types.ObjectId} & Partial<Omit<Community, 'date_created' | '_id'>>
+export type UpdateCommunity = {_id: mongoose.Types.ObjectId} & Partial<Omit<Community, 'date_created' | '_id' | 'status'>>

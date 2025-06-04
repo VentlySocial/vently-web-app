@@ -1,10 +1,11 @@
 import { eventRepository, ticketSaleRepository, TicketSaleRepository } from '../mongodb/data-access';
 import mongoose from 'mongoose';
-import { BaseService, ValidationError } from './base-service';
+import { BaseService, ServiceError, ValidationError } from './base-service';
 import { TicketSale, TicketSaleStatus, UpdateTicketSale } from '../mongodb/models/ticket-sale';
 import { contactRepository } from '../mongodb/data-access';
 import { validate as uuidValidate } from 'uuid';
 import { eventService, contactService } from './index';
+import { toMongooseId } from '../utils/mongooseId';
 
 export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale, TicketSaleRepository> {
 
@@ -176,5 +177,25 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
      */
     async getContactPurchases(contactId: string): Promise<TicketSale[]> {
         return ticketSaleRepository.findByContact(new mongoose.Types.ObjectId(contactId));
+    }
+
+    /**
+     * Set the status of a ticket sale
+     * @param id - The id of the ticket sale to set the status of
+     * @param status - The status to set the ticket sale to
+     * @returns The updated ticket sale
+     */
+    async setTicketSaleStatus(id: string, status: TicketSaleStatus): Promise<TicketSale> {
+        const ticketSale = await this.updateItems([{_id: toMongooseId(id), status}]);
+        return ticketSale[0];
+    }
+
+    /**
+     * Delete a ticket sale
+     * @param id - The id of the ticket sale to delete
+     * @returns The deleted ticket sale
+     */
+    async deleteItem(id: string): Promise<TicketSale> {
+        throw new ServiceError('Communities cannot be deleted. Change the status instead.');
     }
 }

@@ -70,6 +70,7 @@ const ticketSaleSchema = new Schema<TicketSale>({
   },
   status: {
     type: String,
+    required: true,
     enum: TicketSaleStatus,
     default: TicketSaleStatus.UNKNOWN,
   },
