@@ -5,7 +5,12 @@ import {
   Button
 } from '@mui/material';
 import EventGroup from '../../_components/organisms/event-group';
-export default function DashboardPage() {
+import { auth } from '@/app/auth';
+
+export default async function DashboardPage() {
+
+  const session = await auth();
+
   return (
     <Container maxWidth="lg">
       <EventGroup />
@@ -13,9 +18,11 @@ export default function DashboardPage() {
         <Typography variant="h4" component="h1">
           Dashboard
         </Typography>
-        <Button variant="outlined" color="primary">
-          Logout
-        </Button>
+        { session && session.user && (
+          <Button variant="outlined" color="primary">
+            Logout
+          </Button>
+        )}
       </Box>
     </Container>
   );
