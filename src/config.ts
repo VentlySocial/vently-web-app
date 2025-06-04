@@ -1,8 +1,3 @@
-import dotenv from 'dotenv';
-import path from 'path';
-
-dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
-
 interface Config {
     twilio: {
       accountSid: string;
@@ -16,7 +11,17 @@ interface Config {
       username: string;
       password: string;
     };
-
+    jwt: {
+      secret: string;
+    };
+    auth: {
+        cookieName: string;
+    }
+    debug: {
+      enabled: boolean;
+      bypassAuth: boolean;
+      userId: string;
+    }
   }
   
   // Load environment variables
@@ -33,6 +38,17 @@ interface Config {
       username: process.env.MONGODB_USERNAME || '',
       password: process.env.MONGODB_PASSWORD || '',
     },
+    jwt: {
+      secret: process.env.JWT_SECRET || 'my-secret-key',
+    },
+    auth: {
+        cookieName: 'vently-auth-token',
+    },
+    debug: {
+      enabled: process.env.DEBUGENABLED === 'true',
+      bypassAuth: process.env.BYPASS_AUTH === 'true',
+      userId: process.env.USER_ID || '',
+    }
   };
   
   export { config }; 
