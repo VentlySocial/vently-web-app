@@ -211,7 +211,6 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
                     };
                 }));
             }
-            console.log('updates', updates);
             try {
                 await userRepository.updateManyById(updates);
                 return communities;
@@ -303,7 +302,6 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
                     communities: Array.from(new Set([...user.communities, communityObjectId]))
                 };
             });
-            console.log('updates', updates);
             await userRepository.updateManyById(updates);
         }
         return { community: community!, users: users };
