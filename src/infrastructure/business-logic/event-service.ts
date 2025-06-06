@@ -430,6 +430,6 @@ export class EventService extends BaseService<Event, UpdateEvent, EventRepositor
      * @returns The deleted event
      */
     async deleteItem(id: string): Promise<Event> {
-        throw new ServiceError('Communities cannot be deleted. Change the status instead.');
+        throw new ServiceError(`Events cannot be deleted. Change the status instead by the ${id}.`);
     }
 }

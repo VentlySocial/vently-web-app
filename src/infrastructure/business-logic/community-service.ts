@@ -1,4 +1,4 @@
-import { Community, UpdateCommunity, CommunityStatus } from '../mongodb/models/community';
+import { Community, UpdateCommunity } from '../mongodb/models/community';
 import { CommunityRepository, communityRepository } from '../mongodb/data-access/community-repository';
 import mongoose from 'mongoose';
 import { BaseService, NotFoundError, ServiceError, ValidationError } from './base-service';
@@ -391,7 +391,7 @@ export class CommunityService extends BaseService<Community, UpdateCommunity, Co
      * @returns The deleted community
      */
     async deleteItem(id: string): Promise<Community> {
-        throw new ServiceError('Communities cannot be deleted. Change the status instead.');
+        throw new ServiceError(`Communities cannot be deleted. Change the status instead by the ${id}.`);
     }
 
 }

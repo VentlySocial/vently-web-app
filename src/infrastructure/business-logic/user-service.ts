@@ -1,11 +1,10 @@
 import { UserRepository, userRepository } from '../mongodb/data-access/user-repository';
-import { User, UpdateUser, UserStatus } from '../mongodb/models/user';
+import { User, UpdateUser } from '../mongodb/models/user';
 import { normalizePhoneNumber } from '../utils/phoneNumber';
 import { BaseService, ServiceError, ValidationError } from './base-service';
 import { communityService } from './index';
 import { Community } from '../mongodb/models/community';
 import { communityRepository } from '../mongodb/data-access/community-repository';
-import { toMongooseId } from '../utils/mongooseId';
 
 export class UserService extends BaseService<User, UpdateUser, UserRepository> {
 
@@ -199,7 +198,7 @@ export class UserService extends BaseService<User, UpdateUser, UserRepository> {
      * @returns The deleted user
      */
     async deleteItem(id: string): Promise<User> {
-        throw new ServiceError('Communities cannot be deleted. Change the status instead.');
+        throw new ServiceError(`Users cannot be deleted. Change the status instead by the ${id}.`);
     }
         
 }

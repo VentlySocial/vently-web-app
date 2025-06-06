@@ -5,7 +5,6 @@ import { BaseService, ServiceError, ValidationError } from './base-service';
 import { normalizePhoneNumber } from '../utils/phoneNumber';
 import { communityRepository } from '../mongodb/data-access/community-repository';
 import { ticketSaleRepository } from '../mongodb/data-access/ticket-sale-repository';
-import { toMongooseId } from '../utils/mongooseId';
 
 export class ContactService extends BaseService<Contact, UpdateContact, ContactRepository> {
 
@@ -217,6 +216,6 @@ export class ContactService extends BaseService<Contact, UpdateContact, ContactR
      * @returns The deleted contact
      */
     async deleteItem(id: string): Promise<Contact> {
-        throw new ServiceError('Communities cannot be deleted. Change the status instead.');
+        throw new ServiceError(`Contacts cannot be deleted. Change the status instead by the ${id}.`);
     }
 }
