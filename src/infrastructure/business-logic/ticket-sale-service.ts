@@ -196,6 +196,6 @@ export class TicketSaleService extends BaseService<TicketSale, UpdateTicketSale,
      * @returns The deleted ticket sale
      */
     async deleteItem(id: string): Promise<TicketSale> {
-        throw new ServiceError('Communities cannot be deleted. Change the status instead.');
+        throw new ServiceError(`Ticket sales cannot be deleted. Change the status instead by the ${id}.`);
     }
 }
