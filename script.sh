@@ -1,3 +1,10 @@
+# Twilio credentials must be supplied by the operator or CI environment.
+: "${TWILIO_ACCOUNT_SID:?TWILIO_ACCOUNT_SID must be set}"
+: "${TWILIO_AUTH_TOKEN:?TWILIO_AUTH_TOKEN must be set}"
+: "${TWILIO_VERIFY_SERVICE_SID:?TWILIO_VERIFY_SERVICE_SID must be set}"
+: "${TWILIO_SID:?TWILIO_SID must be set}"
+: "${TWILIO_SECRET:?TWILIO_SECRET must be set}"
+
 # Delete all secrets
 aws secretsmanager list-secrets \
     --query 'SecretList[*].Id' \
@@ -37,30 +44,30 @@ aws secretsmanager delete-secret \
         # Create Twilio secrets
         aws secretsmanager create-secret \
             --name "vently/dev/twilio-account-sid" \
-            --secret-string "ACbeaf73be73e6648158e12705574a22d7" \
+            --secret-string "$TWILIO_ACCOUNT_SID" \
             --profile dev \
             --region us-west-1
 
         aws secretsmanager create-secret \
             --name "vently/dev/twilio-auth-token" \
-            --secret-string "395b5cfe44b49b8e925deb57ef7270fb" \
+            --secret-string "$TWILIO_AUTH_TOKEN" \
             --profile dev \
             --region us-west-1
 
         aws secretsmanager create-secret \
             --name "vently/dev/twilio-verify-service-sid" \
-            --secret-string "VAbf05b735012e8efbf78f2a58edaad3ed" \
+            --secret-string "$TWILIO_VERIFY_SERVICE_SID" \
             --profile dev \
             --region us-west-1
 
         aws secretsmanager create-secret \
             --name "vently/dev/twilio-sid" \
-            --secret-string "SKf95ed999aa5eaee76ade4c075c9edf25" \
+            --secret-string "$TWILIO_SID" \
             --profile dev \
             --region us-west-1
 
         aws secretsmanager create-secret \
             --name "vently/dev/twilio-secret" \
-            --secret-string "zWpcK83SzBgdBHtqX2RbIvKRDJt2MWJz" \
+            --secret-string "$TWILIO_SECRET" \
             --profile dev \
             --region us-west-1
